@@ -1,0 +1,96 @@
+== Index / SQL experiments 2026-12-16T09:09:48Z ==
+DB=127.0.0.1:4308
+TIANCHI baseline rows: 1,000,000
+Top users:
+  subject_key=518484 events=19
+  subject_key=985655 events=15
+  subject_key=206254 events=14
+  subject_key=499151 events=14
+  subject_key=769165 events=14
+user window: 2017-11-25 07:25:58 .. 2017-12-02 17:39:00.001000 (UTC), events=19
+
+--- 1. user page: with/without (source,subject_key,event_at,id) ---
+IGNORE INDEX vs default: 19 rows identical
+SELECT id, event_at FROM behavior_event WHERE source=%s AND subject_key=%s AND event_at>=%s AND event_at<%s ORDER BY event_at DESC, id DESC LIMIT 20
+  -> Limit: 20 row(s)  (cost=4.25 rows=19) (actual time=0.0159..0.0292 rows=19 loops=1)
+    -> Filter: ((behavior_event.subject_key = '518484') and (behavior_event.`source` = 'TIANCHI') and (behavior_event.event_at >= TIMESTAMP'2017-11-25 07:25:58') and (behavior_event.event_at < TIMESTAMP'2017-12-02 17:39:00.001'))  (cost=4.25 rows=19) (actual time=0.0146..0.0267 rows=19 loops=1)
+        -> Covering index range scan on behavior_event using idx_behavior_user_time over (source = 'TIANCHI' AND subject_key = '518484' AND '2017-11-25 07:25:58.000' <= event_at < '2017-12-02 17:39:00.001') (reverse)  (cost=4.25 rows=19) (actual time=0.0115..0.02 rows=19 loops=1)
+
+SELECT id, event_at FROM behavior_event IGNORE INDEX (idx_behavior_user_time) WHERE source=%s AND subject_key=%s AND event_at>=%s AND event_at<%s ORDER BY event_at DESC, id DESC LIMIT 20
+  -> Limit: 20 row(s)  (cost=107996 rows=20) (actual time=0.419..1954 rows=19 loops=1)
+    -> Filter: (behavior_event.subject_key = '518484')  (cost=107996 rows=49554) (actual time=0.418..1954 rows=19 loops=1)
+        -> Index range scan on behavior_event using idx_behavior_source_time over (source = 'TIANCHI' AND '2017-11-25 07:25:58.000' <= event_at < '2017-12-02 17:39:00.001') (reverse), with index condition: ((behavior_event.`source` = 'TIANCHI') and (behavior_event.event_at >= TIMESTAMP'2017-11-25 07:25:58') and (behavior_event.event_at < TIMESTAMP'2017-12-02 17:39:00.001'))  (cost=107996 rows=495540) (actual time=0.417..1908 rows=824189 loops=1)
+
+default median=1.718ms, IGNORE INDEX median=1940.819ms
+speedup (median): 1129.83x
+
+--- 2. covering index vs back-table (LIMIT 20) ---
+EXPLAIN covering:
+  id | select_type | table | partitions | type | possible_keys | key | key_len | ref | rows | filtered | Extra
+  1 | SIMPLE | behavior_event | NULL | range | uk_behavior_source_event,idx_behavior_category_time,idx_behavior_source_time,idx_behavior_type_time,idx_behavior_user_time | idx_behavior_user_time | 331 | NULL | 19 | 100.0 | Using where; Backward index scan; Using index
+EXPLAIN back-table:
+  id | select_type | table | partitions | type | possible_keys | key | key_len | ref | rows | filtered | Extra
+  1 | SIMPLE | behavior_event | NULL | range | uk_behavior_source_event,idx_behavior_category_time,idx_behavior_source_time,idx_behavior_type_time,idx_behavior_user_time | idx_behavior_user_time | 331 | NULL | 19 | 100.0 | Using index condition; Backward index scan
+covering median=1.108ms, back-table median=1.184ms
+source-level 2000 rows, EXPLAIN covering:
+  id | select_type | table | partitions | type | possible_keys | key | key_len | ref | rows | filtered | Extra
+  1 | SIMPLE | behavior_event | NULL | range | idx_behavior_source_time | idx_behavior_source_time | 73 | NULL | 252794 | 100.0 | Using where; Backward index scan; Using index
+source-level 2000 rows, EXPLAIN back-table:
+  id | select_type | table | partitions | type | possible_keys | key | key_len | ref | rows | filtered | Extra
+  1 | SIMPLE | behavior_event | NULL | range | idx_behavior_source_time | idx_behavior_source_time | 73 | NULL | 252794 | 100.0 | Using index condition; Backward index scan
+source-level 2000 rows: covering median=10.152ms, back-table median=11.634ms
+
+--- 3. DATE(event_at) vs half-open range ---
+EXPLAIN ANALYZE DATE():
+  -> Limit: 20 row(s)  (cost=2.34 rows=19) (actual time=0.0228..0.0248 rows=2 loops=1)
+    -> Filter: (cast(behavior_event.event_at as date) = DATE'2017-11-25')  (cost=2.34 rows=19) (actual time=0.0222..0.0241 rows=2 loops=1)
+        -> Covering index lookup on behavior_event using idx_behavior_user_time (source='TIANCHI', subject_key='518484') (reverse)  (cost=2.34 rows=19) (actual time=0.0116..0.0202 rows=19 loops=1)
+
+EXPLAIN ANALYZE range:
+  -> Limit: 20 row(s)  (cost=0.67 rows=2) (actual time=0.0127..0.0144 rows=2 loops=1)
+    -> Filter: ((behavior_event.subject_key = '518484') and (behavior_event.`source` = 'TIANCHI') and (behavior_event.event_at >= TIMESTAMP'2017-11-25 00:00:00') and (behavior_event.event_at < TIMESTAMP'2017-11-26 00:00:00'))  (cost=0.67 rows=2) (actual time=0.0121..0.0137 rows=2 loops=1)
+        -> Covering index range scan on behavior_event using idx_behavior_user_time over (source = 'TIANCHI' AND subject_key = '518484' AND '2017-11-25 00:00:00.000' <= event_at < '2017-11-26 00:00:00.000') (reverse)  (cost=0.67 rows=2) (actual time=0.00971..0.0109 rows=2 loops=1)
+
+DATE() median=1.020ms, range median=0.918ms
+source-level EXPLAIN ANALYZE DATE():
+  -> Limit: 20 row(s)  (cost=50886 rows=20) (actual time=270..270 rows=20 loops=1)
+    -> Filter: (cast(behavior_event.event_at as date) = '2017-11-25')  (cost=50886 rows=495540) (actual time=270..270 rows=20 loops=1)
+        -> Covering index lookup on behavior_event using idx_behavior_source_time (source='TIANCHI') (reverse)  (cost=50886 rows=495540) (actual time=0.039..214 rows=883413 loops=1)
+
+source-level EXPLAIN ANALYZE range:
+  -> Limit: 20 row(s)  (cost=154906 rows=20) (actual time=0.0296..0.0364 rows=20 loops=1)
+    -> Filter: ((behavior_event.`source` = 'TIANCHI') and (behavior_event.event_at >= TIMESTAMP'2017-11-25 00:00:00') and (behavior_event.event_at < TIMESTAMP'2017-11-26 00:00:00'))  (cost=154906 rows=252794) (actual time=0.029..0.0346 rows=20 loops=1)
+        -> Covering index range scan on behavior_event using idx_behavior_source_time over (source = 'TIANCHI' AND '2017-11-25 00:00:00.000' <= event_at < '2017-11-26 00:00:00.000') (reverse)  (cost=154906 rows=252794) (actual time=0.0263..0.0291 rows=20 loops=1)
+
+source-level DATE() median=219.459ms, source-level range median=1.431ms
+
+--- 4. deep OFFSET vs keyset cursor ---
+EXPLAIN ANALYZE OFFSET 500000:
+  -> Limit/Offset: 20/500000 row(s)  (cost=50886 rows=0) (actual time=135..135 rows=20 loops=1)
+    -> Covering index lookup on behavior_event using idx_behavior_source_time (source='TIANCHI') (reverse)  (cost=50886 rows=495540) (actual time=0.0339..119 rows=500020 loops=1)
+
+EXPLAIN ANALYZE keyset cursor:
+  -> Limit: 20 row(s)  (cost=144226 rows=20) (actual time=0.0364..0.0597 rows=20 loops=1)
+    -> Filter: ((behavior_event.`source` = 'TIANCHI') and ((behavior_event.event_at < TIMESTAMP'2017-11-29 14:10:20') or ((behavior_event.event_at = TIMESTAMP'2017-11-29 14:10:20') and (behavior_event.id < 760579))))  (cost=144226 rows=495543) (actual time=0.0354..0.0577 rows=20 loops=1)
+        -> Covering index range scan on behavior_event using idx_behavior_source_time over (source = 'TIANCHI' AND event_at < '2017-11-29 14:10:20.000') OR (source = 'TIANCHI' AND event_at = '2017-11-29 14:10:20.000' AND id < 760579) (reverse)  (cost=144226 rows=495543) (actual time=0.0317..0.0511 rows=20 loops=1)
+
+anchor (OFFSET 499999): event_at=2017-11-29 14:10:20, id=760579
+aligned pages: OFFSET 500000 first=(443628, datetime.datetime(2017, 11, 29, 14, 10, 20)), last=(280448, datetime.datetime(2017, 11, 29, 14, 10, 16))
+aligned pages: CURSOR    first=(443628, datetime.datetime(2017, 11, 29, 14, 10, 20)), last=(280448, datetime.datetime(2017, 11, 29, 14, 10, 16))
+page assertion: 20 rows, identical ordering and values = True
+OFFSET median=111.526ms runs=[111.289, 113.459, 110.919, 111.526, 112.978] rows=20
+CURSOR median=1.212ms runs=[1.364, 1.212, 1.335, 1.029, 1.018] rows=20
+speedup (median): 92.03x
+
+--- 5. index size / table size / import batch ---
+  Default read-only run reports aggregate index size from information_schema.
+  table rows~=991,080, data=146.70MB, index=362.22MB
+  batch #1 status=SUCCESS read=1000000 reject=55576 published=1000000 seconds=54
+
+== summary ==
+user_page_index_speedup_median_x=1129.83
+covering_vs_backtable_median_ms=1.108/1.184
+source_covering_vs_backtable_median_ms=10.152/11.634
+date_vs_range_median_ms=1.020/0.918
+source_date_vs_range_median_ms=219.459/1.431
+deep_offset_vs_cursor_median_ms=111.526/1.212

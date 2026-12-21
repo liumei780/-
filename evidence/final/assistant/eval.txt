@@ -1,0 +1,56 @@
+== AI assistant eval == 20/20 passed
+
+[PASS] count-cart-d1 http=200 tool=countByType tool result == SQL baseline; answer contains count
+   Q: 2017年12月1日真实样本加购多少次？
+   A: 来源 TIANCHI，统计类型 cart，窗口 2017-11-30T16:00:00.000Z 至 2017-12-01T16:00:00.000Z（UTC，左闭右开）：cart 6202 次。数据来自 behavior_event 只读统计工具。
+[PASS] count-pv-d1 http=200 tool=countByType tool result == SQL baseline
+   Q: 2017年12月1日真实样本浏览多少次？
+   A: 来源 TIANCHI，统计类型 pv，窗口 2017-11-30T16:00:00.000Z 至 2017-12-01T16:00:00.000Z（UTC，左闭右开）：pv 97267 次。数据来自 behavior_event 只读统计工具。
+[PASS] count-buy-d2 http=200 tool=countByType tool result == SQL baseline
+   Q: 2017年12月2日真实样本购买多少次？
+   A: 来源 TIANCHI，统计类型 buy，窗口 2017-12-01T16:00:00.000Z 至 2017-12-02T16:00:00.000Z（UTC，左闭右开）：buy 2496 次。数据来自 behavior_event 只读统计工具。
+[PASS] count-fav-d1 http=200 tool=countByType tool result == SQL baseline
+   Q: 2017年12月1日真实样本收藏多少次？
+   A: 来源 TIANCHI，统计类型 fav，窗口 2017-11-30T16:00:00.000Z 至 2017-12-01T16:00:00.000Z（UTC，左闭右开）：fav 3083 次。数据来自 behavior_event 只读统计工具。
+[PASS] trend-cart-d1-d3 http=200 tool=trendByDay tool result == SQL baseline
+   Q: 2017年12月1日到2017年12月3日每天的加购趋势
+   A: 来源 TIANCHI，统计类型 cart，窗口 2017-11-30T16:00:00.000Z 至 2017-12-03T16:00:00.000Z（UTC，左闭右开），已按北京时间自然日统计 3 天，共返回 3 行（缺失日期已补 0）。
+[PASS] trend-all-d1 http=200 tool=trendByDay tool result == SQL baseline
+   Q: 2017年12月1日各类行为趋势
+   A: 来源 TIANCHI，统计类型 全部行为，窗口 2017-11-30T16:00:00.000Z 至 2017-12-01T16:00:00.000Z（UTC，左闭右开），已按北京时间自然日统计 1 天，共返回 4 行（缺失日期已补 0）。
+[PASS] top-d1-5 http=200 tool=topCategories tool result == SQL baseline
+   Q: 2017年12月1日热门类目前5
+   A: 来源 TIANCHI，统计类型 全部行为，窗口 2017-11-30T16:00:00.000Z 至 2017-12-01T16:00:00.000Z（UTC，左闭右开），热门类目前 5：4756105（5565 次）；4145813（3853 次）；3607361（3455 次）；2355072（3385 次）；982926（3307 次）。
+[PASS] top-d2-3 http=200 tool=topCategories tool result == SQL baseline
+   Q: 2017年12月2日热门类目前3
+   A: 来源 TIANCHI，统计类型 全部行为，窗口 2017-12-01T16:00:00.000Z 至 2017-12-02T16:00:00.000Z（UTC，左闭右开），热门类目前 3：4756105（7060 次）；4145813（4817 次）；3607361（4383 次）。
+[PASS] empty-d4 http=200 tool=countByType empty window returns one explicit zero
+   Q: 2017年12月4日真实样本加购多少次？
+   A: 来源 TIANCHI，统计类型 cart，窗口 2017-12-03T16:00:00.000Z 至 2017-12-04T16:00:00.000Z（UTC，左闭右开）：cart 0 次。数据来自 behavior_event 只读统计工具。
+[PASS] live-empty http=200 tool=countByType empty window returns one explicit zero
+   Q: 2030年12月1日实时加购多少次？
+   A: 来源 LIVE，统计类型 cart，窗口 2030-11-30T16:00:00.000Z 至 2030-12-01T16:00:00.000Z（UTC，左闭右开）：cart 0 次。数据来自 behavior_event 只读统计工具。
+[PASS] sales-limit http=200 tool=None answer explains limitation
+   Q: 2017年12月1日历史成交额是多少？
+   A: 历史行为样本（TIANCHI）只包含用户、商品、类目、行为和 Unix 秒，不含金额，无法统计历史成交额。本店成交额可从 shop_order 与 order_item 的价格快照按本地订单计算；历史行为基线不参与金额统计。
+[PASS] ambiguous http=200 tool=None ambiguous question asks clarification
+   Q: 最近加购多少？
+   A: 请提供统计时间（北京时间），例如“2017年12月1日”或“2017年12月1日至2017年12月3日”；历史样本窗口为 2017-11-25 至 2017-12-03。
+[PASS] rank-pv http=200 tool=topCategories independent SQL pv, Beijing 2017-12-01, rows=[{'categoryKey': '4756105', 'count': 5156}, {'categoryKey': '4145813', 'count': 3490}, {'categoryKey': '3607361', 'count': 3248}]
+   Q: 2017年12月1日浏览热门类目前3
+   A: 来源 TIANCHI，统计类型 pv，窗口 2017-11-30T16:00:00.000Z 至 2017-12-01T16:00:00.000Z（UTC，左闭右开），热门类目前 3：4756105（5156 次）；4145813（3490 次）；3607361（3248 次）。
+[PASS] rank-fav http=200 tool=topCategories independent SQL fav, Beijing 2017-12-01, rows=[{'categoryKey': '4756105', 'count': 146}, {'categoryKey': '4145813', 'count': 122}, {'categoryKey': '982926', 'count': 109}]
+   Q: 2017年12月1日收藏热门类目前3
+   A: 来源 TIANCHI，统计类型 fav，窗口 2017-11-30T16:00:00.000Z 至 2017-12-01T16:00:00.000Z（UTC，左闭右开），热门类目前 3：4756105（146 次）；4145813（122 次）；982926（109 次）。
+[PASS] rank-cart http=200 tool=topCategories independent SQL cart, Beijing 2017-12-01, rows=[{'categoryKey': '4756105', 'count': 227}, {'categoryKey': '4145813', 'count': 204}, {'categoryKey': '982926', 'count': 173}]
+   Q: 2017年12月1日加购热门类目前3
+   A: 来源 TIANCHI，统计类型 cart，窗口 2017-11-30T16:00:00.000Z 至 2017-12-01T16:00:00.000Z（UTC，左闭右开），热门类目前 3：4756105（227 次）；4145813（204 次）；982926（173 次）。
+[PASS] rank-buy http=200 tool=topCategories independent SQL buy, Beijing 2017-12-01, rows=[{'categoryKey': '4145813', 'count': 37}, {'categoryKey': '4756105', 'count': 36}, {'categoryKey': '2885642', 'count': 33}]
+   Q: 2017年12月1日购买热门类目前3
+   A: 来源 TIANCHI，统计类型 buy，窗口 2017-11-30T16:00:00.000Z 至 2017-12-01T16:00:00.000Z（UTC，左闭右开），热门类目前 3：4145813（37 次）；4756105（36 次）；2885642（33 次）。
+[PASS] rank-all http=200 tool=topCategories independent SQL all, Beijing 2017-12-01, rows=[{'categoryKey': '4756105', 'count': 5565}, {'categoryKey': '4145813', 'count': 3853}, {'categoryKey': '3607361', 'count': 3455}]
+   Q: 2017年12月1日热门类目前3
+   A: 来源 TIANCHI，统计类型 全部行为，窗口 2017-11-30T16:00:00.000Z 至 2017-12-01T16:00:00.000Z（UTC，左闭右开），热门类目前 3：4756105（5565 次）；4145813（3853 次）；3607361（3455 次）。
+[PASS] rbac-buyer http=403 tool=None BUYER 不能访问 OPS 助手
+[PASS] invalid-empty-question http=400 tool=None 空问题被参数校验拒绝
+[PASS] overview-independent http=200 tool=None 助手不可用时常规统计仍可用

@@ -1,0 +1,14 @@
+== P0 fixes acceptance (lab) ==
+same buyer same key: statuses=[200, 200], orderIds=['25', '25']
+[PASS] 同买家同键并发：两个 200 同订单号，1 单/1 扣减/1 buy，余额 0
+same key different payload: HTTP 409, code=IDEMPOTENCY_CONFLICT
+[PASS] 同键异载荷返回 409 IDEMPOTENCY_CONFLICT
+[PASS] 取消/完结竞争 8 轮：每轮一成一败，终态、库存、状态历史与回补流水一致
+merge 1+999: HTTP 409, code=CART_QTY_LIMIT
+[PASS] 加购同键同载荷不重复；异数量/异商品 409；合并超 999 拒绝且不写事件
+assistant buy top3: tool=topCategories, filters={'source': 'TIANCHI', 'from': '2017-11-30T16:00:00.000Z', 'to': '2017-12-01T16:00:00.000Z', 'type': 'buy', 'topK': 3}, rows=[{'categoryKey': '4145813', 'count': 37}, {'categoryKey': '4756105', 'count': 36}, {'categoryKey': '2885642', 'count': 33}]
+[PASS] 助手 topCategories 使用 type=bind；buy 前3与独立 SQL 完全一致：4145813/37, 4756105/36, 2885642/33
+overview 1: cached=False readPath=DB_REPLICA originDb=REPLICA asOf=2026-12-16T06:45:53.268Z
+overview 2: cached=True readPath=REDIS originDb=REPLICA asOf=2026-12-16T06:45:53.268Z servedAt=2026-12-16T06:45:55.954Z
+[PASS] 缓存命中保留原 asOf，readPath=REDIS/originDb=REPLICA，usedReplica=false
+ALL P0 CHECKS PASSED

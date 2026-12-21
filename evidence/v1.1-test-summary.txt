@@ -1,0 +1,18 @@
+== V1.1 review follow-up test summary (2026-12-16) ==
+Environment: isolated daily-shop-lab (ports 4308/4309/4379/48080); daily 1,000,000 untouched.
+PASS (lab):
+- verify_p0_fixes.py (same-key concurrency, payload conflict, cancel/complete race 8 rounds, cart idempotency/999, buy top3, cache metadata)
+- verify_m2.py, verify_rollback.py, verify_read_routing.py, verify_analytics_fallback.py, verify_assistant.py 15/15, verify_baseline.py
+- verify_b2_cache_recovery.py (no access during outage, no Redis clear after recovery, generation switch includes new event)
+- index_experiments.py in lab (physical drop/create within lab)
+- guard negative: DAILY_SHOP_ENV=lab alone and daily port injection rejected exit 2 (evidence/v1.1-guard-rejections.txt)
+- ReplicaHealthPolicyTest 1/1 (after B2 change); backend compile/package; frontend production build
+- /api/v1/health/live returns 200 without auth; health instanceId=daily-shop-lab
+NOT EXECUTED / PARTIAL:
+- Full mvn verify after B2 changes (only unit test rerun; previous 4 IT 5/5 was before B2)
+- B1 strict replication scripts, B3 browser fault e2e, B5 assistant four-type baseline/current_user/Java thread assertion
+- B2 Redis-down retry, connection-drop instant counterexample
+- C2 cross-3-binlog recovery
+- K8s actual cluster: kubectl no context; Docker Desktop Kubernetes not enabled; official kind binary download incomplete (slow), no usable node image tag; manifests static YAML only
+- Real model: modelConfigured=false
+Daily DB after tests: TIANCHI=1,000,000, LIVE=0, orders=0.

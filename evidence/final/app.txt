@@ -1,0 +1,3 @@
+PASS app start, Nginx buyer_a login, health daily-shop-lab UP
+PASS guarded baseline
+PASS lab stopped with volumes retained

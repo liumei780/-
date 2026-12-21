@@ -1,0 +1,13 @@
+# 官方 mysql:8.4 / mysql:8.0 镜像默认不含 mysqlbinlog，本镜像从 Ubuntu 包中提取该工具。
+# 构建：docker build -f ops/recovery/Dockerfile.binlog -t daily-shop-binlog:1.0 ops/recovery
+FROM docker.m.daocloud.io/library/ubuntu:22.04
+RUN sed -i 's|archive.ubuntu.com|mirrors.aliyun.com|g; s|security.ubuntu.com|mirrors.aliyun.com|g' /etc/apt/sources.list \
+ && apt-get update \
+ && apt-get install -y --no-install-recommends mysql-client-8.0 ca-certificates \
+ && cd /tmp \
+ && apt-get download mysql-server-core-8.0 \
+ && dpkg-deb -x mysql-server-core-8.0_*.deb /tmp/mysqlcore \
+ && cp /tmp/mysqlcore/usr/bin/mysqlbinlog /usr/local/bin/mysqlbinlog \
+ && rm -rf /var/lib/apt/lists/* /tmp/mysqlcore /tmp/mysql-server-core-8.0_*.deb
+ENTRYPOINT []
+CMD ["mysqlbinlog", "--version"]

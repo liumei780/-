@@ -1,0 +1,52 @@
+== v3 isolated sample read-only validation ==
+batches: ((1, 'HIST3-1000000-V3', 'SUCCESS', 1000000, 1000000, datetime.date(2026, 12, 12), 'v3'), (2, 'DEMO9-V3', 'SUCCESS', 84, 84, datetime.date(2026, 12, 21), 'v3'))
+orders_by_batch_status: ((None, 'COMPLETED', 1, 24, 24), (1, 'CANCELLED', 100000, 1000016, 1999987), (1, 'COMPLETED', 900000, 1000001, 2000000), (2, 'CANCELLED', 20, 2000002, 2000074), (2, 'COMPLETED', 56, 2000001, 2000078), (2, 'PENDING', 8, 2000065, 2000084))
+totals: ((1000085, 1000085, Decimal('40186172.40')),)
+items_histories: ((1400108, 2000162),)
+timing_orders_before_any_user_reg: ((0,),)
+timing_behavior_before_user_reg: ((0,),)
+timing_receipt_before_actor_reg: ((0,),)
+timing_demo_accounts: ((1, 'buyer_a', datetime.datetime(2017, 1, 1, 0, 0)), (2, 'buyer_b', datetime.datetime(2017, 1, 1, 0, 0)), (3, 'clerk', datetime.datetime(2017, 1, 1, 0, 0)), (4, 'ops', datetime.datetime(2017, 1, 1, 0, 0)), (5, 'hist_clerk_01', datetime.datetime(2017, 1, 1, 0, 0)))
+cross_day_completed: ((32423,),)
+cross_day_cancelled: ((3612,),)
+forced_last_ms_status_rows: ((0,),)
+cross_day_cancel_return_movements: ((5000,),)
+history_net_change_nonzero_products: ((0,),)
+history_net_change_range: ((Decimal('0'), Decimal('0')),)
+movement_bad_jumps: ((0,),)
+movement_time_inversions: ((0,),)
+movement_negative: ((0,),)
+movement_restock_missing_batch: ((1,),)
+inventory_mismatch_last_balance: ((0,),)
+behavior_counts: (('LIVE', 'buy', 1400108), ('LIVE', 'cart', 1440453), ('LIVE', 'fav', 96354), ('LIVE', 'pv', 1482869))
+zero_order_users_with_events: ((1500,),)
+demo_today_summary: (('COMPLETED', 8, Decimal('263.90')),)
+demo_all_status_counts: (('CANCELLED', 20), ('COMPLETED', 56), ('PENDING', 8))
+demo_buyer_order_counts: ((1, 103), (2, 102))
+seed_batch_metadata: ((1, 'HIST3-1000000-V3', '"v3"', '"2026-12-21"', '"12:00"', '1000001', '"8ffac9bebecaed242c7beceb90fc3173f85d11466e95286119520f2b7de06539"'), (2, 'DEMO9-V3', '"v3"', '"2026-12-21"', '"12:00"', '2000001', '"8ffac9bebecaed242c7beceb90fc3173f85d11466e95286119520f2b7de06539"'))
++----+----------+-----------+------------+------------+----------------+
+| id | buyer_id | status    | settled_at | settled_by | settled_amount |
++----+----------+-----------+------------+------------+----------------+
+| 24 |        1 | COMPLETED | NULL       |       NULL |           NULL |
++----+----------+-----------+------------+------------+----------------+
++--------------+
+| total_orders |
++--------------+
+|      1000085 |
++--------------+
++----------+-----+
+| buyer_id | c   |
++----------+-----+
+|        1 | 103 |
+|        2 | 102 |
++----------+-----+
++-----------+
+| bad_jumps |
++-----------+
+|         0 |
++-----------+
++-----------------+
+| history_nonzero |
++-----------------+
+|               0 |
++-----------------+

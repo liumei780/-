@@ -1,0 +1,10 @@
+== Fault-injection rollback test ==
+trigger: stock_movement BEFORE INSERT, product_id=2 AND kind='ORDER_DEDUCT' -> SIGNAL 45000
+expected: both S1/S2 deducted, then exception; entire transaction rolls back
+cart before checkout: S1 id=53 version=0, S2 id=54 version=0
+inventory DURING in-flight checkout (READ UNCOMMITTED, polls=2): ((1, 0), (2, 9))
+checkout HTTP 500, code=INTERNAL_ERROR, message=服务器内部错误，requestId=1922e6c7-f90e-4689-9f11-ad405c62c656
+inventory after failed checkout: {1: 1, 2: 10, 3: 0}
+row counts after rollback: {'orders': 0, 'order_items': 0, 'status_history': 0, 'non_init_movements': 0, 'live_buy_events': 0, 'cart_items': 2}
+[PASS] inventory 已扣减后触发器抛错，库存/订单/订单行/状态历史/流水/buy 全部回滚，购物车保留
+trigger dropped; demo state reset (S1=1, S2=10, S3=0, no orders)

@@ -1,0 +1,15 @@
+healthy rc=0 Existing replication channel: validating without reconfiguration
+replication ready: IO=Yes SQL=Yes GTID=ON sourceUUID=matched lag=0 V004=present
+lag5 rc=0 Existing replication channel: validating without reconfiguration
+replication ready: IO=Yes SQL=Yes GTID=ON sourceUUID=matched lag=5 V004=present
+lag6 rc=1 Existing replication channel: validating without reconfiguration
+Replication: timeout IO=Yes SQL=Yes lag=6 IO_error=0 SQL_error=0 required_tables=2. Check SHOW REPLICA STATUS; stopped channels must be resumed explicitly.
+unknown rc=1 Existing replication channel: validating without reconfiguration
+Replication: timeout IO=Yes SQL=Yes lag=NULL IO_error=0 SQL_error=0 required_tables=2. Check SHOW REPLICA STATUS; stopped channels must be resumed explicitly.
+sql_stopped rc=1 Existing replication channel: validating without reconfiguration
+Replication: timeout IO=Yes SQL=No lag=0 IO_error=0 SQL_error=0 required_tables=2. Check SHOW REPLICA STATUS; stopped channels must be resumed explicitly.
+wrong_source rc=1 Existing replication channel: validating without reconfiguration
+Replication: wrong source UUID
+old_volume rc=1 Replication: primary missing schema or V004. Apply V004 on primary after backup.
+sql_error rc=1 Existing replication channel: validating without reconfiguration
+Replication: SQL thread error 1062

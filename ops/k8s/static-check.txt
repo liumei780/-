@@ -1,0 +1,1 @@
+PASS offline only: 10 YAML files, 17 objects. Services, probes, mounts, separate PVCs, credentials and SQL checked. No cluster test.

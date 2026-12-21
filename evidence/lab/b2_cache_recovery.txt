@@ -1,0 +1,6 @@
+== B2 cache generation recovery counterexample ==
+warm: pv=1 cached=False readPath=DB_REPLICA asOf=2026-12-16T06:46:33.031Z
+replica paused; health usable=False (no overview request during outage)
+after recovery (no cache clear): pv=2 cached=False readPath=DB_REPLICA originDb=REPLICA asOf=2026-12-16T06:46:45.963Z
+second after recovery: pv=2 cached=True readPath=REDIS
+[PASS] 故障期间不访问、恢复后不清 Redis：自动切换代次并包含故障期新事件

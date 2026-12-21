@@ -1,0 +1,6 @@
+PASS vite mockStopCount=0
+PASS unrelated-maven mockStopCount=0
+PASS reused-pid mockStopCount=0
+PASS wrong-root mockStopCount=0
+PASS unknown mockStopCount=0
+PASS own mockStopCount=1

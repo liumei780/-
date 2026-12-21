@@ -1,0 +1,101 @@
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+
+spring:
+  application:
+    name: daily-shop
+  jackson:
+    time-zone: UTC
+    serialization:
+      write-dates-as-timestamps: false
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6380}
+      password: ${REDIS_PASSWORD:}
+      timeout: 2s
+      connect-timeout: 1s
+  mvc:
+    problemdetails:
+      enabled: false
+
+mybatis:
+  mapper-locations: classpath:/mapper/*.xml
+  type-aliases-package: com.daily.shop
+  configuration:
+    map-underscore-to-camel-case: true
+    default-fetch-size: 200
+    default-statement-timeout: 30
+
+app:
+  instance-id: ${INSTANCE_ID:daily-shop}
+  datasource:
+    primary:
+      jdbc-url: jdbc:mysql://${DB_PRIMARY_HOST:localhost}:${MYSQL_PRIMARY_PORT:3308}/daily_shop?useUnicode=true&characterEncoding=utf8&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&allowPublicKeyRetrieval=true&useSSL=false&rewriteBatchedStatements=true&allowLoadLocalInfile=true
+      username: ${DB_USER:shop}
+      password: ${DB_PASSWORD:CHANGE_ME_BEFORE_USE}
+      maximum-pool-size: 16
+      minimum-idle: 2
+      connection-timeout: 3000
+      initialization-fail-timeout: -1
+      pool-name: primary-pool
+    replica:
+      jdbc-url: jdbc:mysql://${DB_REPLICA_HOST:localhost}:${MYSQL_REPLICA_PORT:3309}/daily_shop?useUnicode=true&characterEncoding=utf8&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&allowPublicKeyRetrieval=true&useSSL=false
+      username: ${DB_USER:shop}
+      password: ${DB_PASSWORD:CHANGE_ME_BEFORE_USE}
+      read-only: true
+      maximum-pool-size: 8
+      minimum-idle: 0
+      connection-timeout: 2000
+      initialization-fail-timeout: -1
+      pool-name: replica-pool
+    analytics:
+      jdbc-url: jdbc:mysql://${DB_ANALYTICS_HOST:localhost}:${MYSQL_REPLICA_PORT:3309}/daily_shop?useUnicode=true&characterEncoding=utf8&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&allowPublicKeyRetrieval=true&useSSL=false
+      username: ${ANALYTICS_DB_USER:analytics_ro}
+      password: ${ANALYTICS_DB_PASSWORD:CHANGE_ME_BEFORE_USE}
+      read-only: true
+      maximum-pool-size: 4
+      minimum-idle: 0
+      connection-timeout: 2000
+      initialization-fail-timeout: -1
+      pool-name: analytics-pool
+    analytics-primary:
+      jdbc-url: jdbc:mysql://${DB_PRIMARY_HOST:localhost}:${MYSQL_PRIMARY_PORT:3308}/daily_shop?useUnicode=true&characterEncoding=utf8&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&allowPublicKeyRetrieval=true&useSSL=false
+      username: ${ANALYTICS_DB_USER:analytics_ro}
+      password: ${ANALYTICS_DB_PASSWORD:CHANGE_ME_BEFORE_USE}
+      read-only: true
+      maximum-pool-size: 4
+      minimum-idle: 0
+      connection-timeout: 2000
+      initialization-fail-timeout: -1
+      pool-name: analytics-primary-pool
+  jwt:
+    secret: ${JWT_SECRET:daily-shop-demo-jwt-secret-key-change-in-production-2026}
+    ttl-seconds: ${JWT_TTL_SECONDS:43200}
+  cors:
+    allowed-origins: ${CORS_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
+  replica:
+    enabled: ${REPLICA_ENABLED:true}
+    max-lag-seconds: ${REPLICA_MAX_LAG_SECONDS:5}
+    check-interval-ms: ${REPLICA_CHECK_INTERVAL_MS:10000}
+    health-max-age-ms: ${REPLICA_HEALTH_MAX_AGE_MS:30000}
+  assistant:
+    base-url: ${MODEL_BASE_URL:}
+    model: ${MODEL_NAME:}
+    api-key: ${MODEL_API_KEY:}
+    timeout-seconds: ${MODEL_TIMEOUT_SECONDS:30}
+    max-tool-calls: 2
+  analytics:
+    cache-ttl-seconds: 60
+
+logging:
+  level:
+    root: INFO
+    com.daily.shop: INFO
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+  api-docs:
+    path: /v3/api-docs

@@ -1,0 +1,57 @@
+== Baseline verification ==
+
+-- 来源计数
+SELECT source, COUNT(*) AS cnt FROM behavior_event GROUP BY source
+   TIANCHI | 1000000
+
+-- TIANCHI 总数与唯一 event_key
+SELECT COUNT(*) AS cnt, COUNT(DISTINCT event_key) AS distinct_key FROM behavior_event WHERE source='TIANCHI'
+   1000000 | 1000000
+
+-- TIANCHI 四类行为
+SELECT event_type, COUNT(*) AS cnt FROM behavior_event WHERE source='TIANCHI' GROUP BY event_type ORDER BY event_type
+   buy | 19963
+   cart | 54887
+   fav | 28794
+   pv | 896356
+
+-- 批次对账
+SELECT id, status, read_count, reject_count, published_count, TIMESTAMPDIFF(SECOND, started_at, finished_at) AS seconds FROM import_batch ORDER BY id DESC
+   1 | SUCCESS | 1000000 | 55576 | 1000000 | 50
+
+-- 时间窗口
+SELECT MIN(event_at), MAX(event_at) FROM behavior_event WHERE source='TIANCHI'
+   2017-11-24 16:00:00 | 2017-12-03 15:59:51
+
+-- 空标识检查
+SELECT COUNT(*) FROM behavior_event WHERE source='TIANCHI' AND (subject_key IS NULL OR subject_key='' OR item_key IS NULL OR item_key='' OR category_key IS NULL OR category_key='')
+   0
+
+-- event_key 长度异常
+SELECT COUNT(*) FROM behavior_event WHERE source='TIANCHI' AND CHAR_LENGTH(event_key) <> 64
+   0
+
+-- LIVE 批次约束
+SELECT COUNT(*) FROM behavior_event WHERE source='LIVE' AND batch_id IS NOT NULL
+   0
+
+[PASS] TIANCHI = 1,000,000 行；event_key 唯一数 = 1,000,000；四类之和 = 1,000,000；批次 published_count = 1,000,000
+
+-- 热门用户（现场样本）
+   user=518484 events=19
+   user=985655 events=15
+   user=206254 events=14
+   user=499151 events=14
+   user=769165 events=14
+
+-- 热门类目（现场样本）
+   category=4756105 events=48,535
+   category=4145813 events=34,666
+   category=2355072 events=33,411
+   category=3607361 events=31,693
+   category=982926 events=30,698
+
+-- 抽样：前 3 条事件
+   851995 | 100 | 2518420 | 3425094 | pv | 2017-11-24 19:24:55 | 465f617da5d491aacaf84fd0cab15102a4525580b8a0e9f97eac06d3ad81272a
+   851996 | 100 | 562760 | 2293367 | pv | 2017-11-27 07:07:16 | b4411c801ca17489a4b8b47e8c94a64b680a16ccdb6e2b66fdbed2678c869a1c
+   851997 | 1000004 | 2473596 | 4756105 | pv | 2017-11-26 13:34:12 | aa5c3977c67942297fd6471dd4d3cf8a1e271a1c2f30bacafde64cfcfb768cd8

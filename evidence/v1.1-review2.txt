@@ -1,0 +1,12 @@
+== V1.1 second independent review tests (2026-12-16) ==
+1) python -I -B check_guard.py -> PASS (exit 0)
+   normal ACCEPT; flag only / daily port / wrong UUID / wrong label / wrong API id /
+   unexpected DB_HOST / unknown Redis port / unknown replica port / recovery daily port -> REFUSE exit 2
+2) node check_cart.cjs -> PASS (exit 0)
+   quick add lost response retry: requests=2 distinct keys=1
+   lost_request/lost_response/slow/read_error all as expected
+3) mvn -o -Dtest=ReplicaHealthPolicyTest,LocalReviewTest test -> PASS
+   PROBE warm=1 redis offline=2 after reconnect=2 path=DB_REPLICA
+   PROBE route chosen=PRIMARY reported=PRIMARY
+Build: backend package OK; frontend production build OK (earlier this round)
+Not rerun: full Testcontainers IT after latest changes; lab end-to-end after latest guard; K8s cluster; real model.

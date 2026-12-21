@@ -1,0 +1,8 @@
+== A1 guard rejection tests (no writes) ==
+-- env: DAILY_SHOP_ENV=lab
+[REFUSE] verify_m2.py: lab identity mismatch project='' prefix='' instance=''
+exit=2
+-- env: DAILY_SHOP_ENV=lab COMPOSE_PROJECT_NAME=daily-shop-lab INSTANCE_PREFIX=daily-shop-lab INSTANCE_ID=daily-shop-lab MYSQL_PRIMARY_PORT=3308 MYSQL_REPLICA_PORT=4309 REDIS_PORT=4379 SERVER_PORT=48080
+[REFUSE] verify_m2.py: missing port or daily port conflict: primary=3308 replica=4309 redis=4379 server=48080
+exit=2
+daily check: 1000000 0 

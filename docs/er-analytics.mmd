@@ -1,0 +1,40 @@
+erDiagram
+    IMPORT_BATCH ||--o{ BEHAVIOR_EVENT : "1:N 发布"
+    BEHAVIOR_STAGE }o--|| IMPORT_BATCH : "辅助表：批次暂存"
+
+    IMPORT_BATCH {
+        BIGINT id PK
+        CHAR batch_key UK "文件摘要+种子+规则版本"
+        VARCHAR source "TIANCHI/LIVE"
+        CHAR file_sha256
+        BIGINT seed
+        VARCHAR rule_version
+        VARCHAR status "RUNNING/SUCCESS/FAILED"
+        BIGINT read_count
+        BIGINT reject_count
+        BIGINT published_count
+        DATETIME started_at
+        DATETIME finished_at
+        TEXT error
+    }
+    BEHAVIOR_EVENT {
+        BIGINT id PK
+        VARCHAR source "TIANCHI/LIVE"
+        VARCHAR subject_key "用户"
+        VARCHAR item_key "商品"
+        VARCHAR category_key "类目"
+        VARCHAR event_type "pv/fav/cart/buy"
+        DATETIME event_at "UTC DATETIME(3)"
+        BIGINT batch_id FK "LIVE 为空"
+        VARCHAR event_key "UK(source,key)"
+    }
+    BEHAVIOR_STAGE {
+        BIGINT id PK
+        BIGINT batch_id
+        BIGINT row_no "原文件行号"
+        BIGINT user_id
+        BIGINT item_id
+        BIGINT category_id
+        VARCHAR behavior_type
+        BIGINT unix_ts
+    }

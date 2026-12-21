@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.daily.shop.cart.CartMapper">
+  <resultMap id="cartAddRequestRow" type="com.daily.shop.cart.CartAddRequestRow">
+    <result column="product_id" property="productId"/>
+    <result column="qty" property="qty"/>
+  </resultMap>
+
+  <resultMap id="cartItemRow" type="com.daily.shop.cart.CartItemRow">
+    <id column="id" property="id"/>
+    <result column="product_id" property="productId"/>
+    <result column="sku" property="sku"/>
+    <result column="name" property="name"/>
+    <result column="price" property="price"/>
+    <result column="qty" property="qty"/>
+    <result column="version" property="version"/>
+    <result column="available" property="available"/>
+    <result column="active" property="active"/>
+    <result column="category_id" property="categoryId"/>
+    <result column="image_path" property="imagePath"/>
+    <result column="spec" property="spec"/>
+    <result column="unit" property="unit"/>
+  </resultMap>
+
+  <select id="findCartIdForUpdate" resultType="long">
+    SELECT id FROM cart WHERE buyer_id = #{buyerId} FOR UPDATE
+  </select>
+
+  <select id="findCartId" resultType="long">
+    SELECT id FROM cart WHERE buyer_id = #{buyerId}
+  </select>
+
+  <insert id="insertCart">
+    INSERT INTO cart (buyer_id) VALUES (#{buyerId})
+  </insert>
+
+  <select id="findItems" resultMap="cartItemRow">
+    SELECT ci.id, ci.product_id, p.sku, p.name, p.price, ci.qty, ci.version,
+           i.available, p.active, p.category_id, p.image_path, p.spec, p.unit
+    FROM cart_item ci
+    JOIN product p ON p.id = ci.product_id
+    JOIN inventory i ON i.product_id = ci.product_id
+    WHERE ci.cart_id = #{cartId}
+    ORDER BY ci.id
+  </select>
+
+  <select id="findItem" resultMap="cartItemRow">
+    SELECT ci.id, ci.product_id, p.sku, p.name, p.price, ci.qty, ci.version,
+           i.available, p.active, p.category_id, p.image_path, p.spec, p.unit
+    FROM cart_item ci
+    JOIN product p ON p.id = ci.product_id
+    JOIN inventory i ON i.product_id = ci.product_id
+    WHERE ci.cart_id = #{cartId} AND ci.id = #{itemId}
+  </select>
+
+  <select id="findItemByProduct" resultMap="cartItemRow">
+    SELECT ci.id, ci.product_id, p.sku, p.name, p.price, ci.qty, ci.version,
+           i.available, p.active, p.category_id, p.image_path, p.spec, p.unit
+    FROM cart_item ci
+    JOIN product p ON p.id = ci.product_id
+    JOIN inventory i ON i.product_id = ci.product_id
+    WHERE ci.cart_id = #{cartId} AND ci.product_id = #{productId}
+  </select>
+
+  <insert id="addOrMerge">
+    INSERT INTO cart_item (cart_id, product_id, qty, version)
+    VALUES (#{cartId}, #{productId}, #{qty}, 0)
+    ON DUPLICATE KEY UPDATE qty = qty + #{qty}, version = version + 1
+  </insert>
+
+  <update id="updateQty">
+    UPDATE cart_item
+    SET qty = #{qty}, version = version + 1
+    WHERE id = #{itemId} AND cart_id = #{cartId} AND version = #{version}
+  </update>
+
+  <delete id="deleteItem">
+    DELETE FROM cart_item WHERE id = #{itemId} AND cart_id = #{cartId}
+  </delete>
+
+  <select id="findEventItemKey" resultType="string">
+    SELECT item_key FROM behavior_event
+    WHERE source = 'LIVE' AND event_key = #{eventKey}
+    LIMIT 1
+  </select>
+
+  <select id="findCartAddRequest" resultMap="cartAddRequestRow">
+    SELECT product_id, qty FROM cart_add_request
+    WHERE buyer_id = #{buyerId} AND request_key = #{requestKey}
+  </select>
+
+  <insert id="insertCartAddRequest">
+    INSERT INTO cart_add_request (buyer_id, request_key, product_id, qty, created_at)
+    VALUES (#{buyerId}, #{requestKey}, #{productId}, #{qty}, #{createdAt})
+  </insert>
+
+  <insert id="insertCartEvent">
+    INSERT INTO behavior_event
+      (source, subject_key, item_key, category_key, event_type, event_at, batch_id, event_key)
+    VALUES
+      ('LIVE', #{subjectKey}, #{itemKey}, #{categoryKey}, 'cart', #{eventAt}, NULL, #{eventKey})
+  </insert>
+</mapper>

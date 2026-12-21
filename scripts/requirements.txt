@@ -1,0 +1,6 @@
+# Python acceptance / data scripts
+requests>=2.31,<3
+PyMySQL>=1.1,<2
+cryptography>=42
+tzdata>=2024.1
+PyYAML>=6,<7

@@ -1,0 +1,19 @@
+== shell guard rejection ==
+-- DAILY_SHOP_ENV=lab scripts/lab_reset.sh
+[REFUSE] lab_reset.sh: COMPOSE_PROJECT_NAME must be daily-shop-lab
+exit=2
+-- DB_HOST=localhost scripts/lab_reset.sh
+[REFUSE] lab_reset.sh: COMPOSE_PROJECT_NAME must be daily-shop-lab
+exit=2
+-- DAILY_SHOP_ENV=lab ops/mysql/lag_drill.sh
+[REFUSE] lag_drill.sh: COMPOSE_PROJECT_NAME must be daily-shop-lab
+exit=2
+-- DB_HOST=localhost ops/mysql/lag_drill.sh
+[REFUSE] lag_drill.sh: COMPOSE_PROJECT_NAME must be daily-shop-lab
+exit=2
+-- DAILY_SHOP_ENV=lab ops/recovery/recovery_drill.sh
+[REFUSE] recovery_drill.sh: COMPOSE_PROJECT_NAME must be daily-shop-lab
+exit=2
+-- DB_HOST=localhost ops/recovery/recovery_drill.sh
+[REFUSE] recovery_drill.sh: COMPOSE_PROJECT_NAME must be daily-shop-lab
+exit=2

@@ -1,0 +1,42 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+  namespace: daily-shop-lab
+data:
+  SERVER_PORT: "8080"
+  INSTANCE_ID: "daily-shop-k8s"
+  DB_PRIMARY_HOST: "mysql"
+  DB_REPLICA_HOST: "mysql"
+  DB_ANALYTICS_HOST: "mysql"
+  MYSQL_PRIMARY_PORT: "3306"
+  MYSQL_REPLICA_PORT: "3306"
+  REDIS_HOST: "redis"
+  REDIS_PORT: "6379"
+  PREPARED_DIR: "/data/prepared"
+  MANIFEST_DIR: "/data/prepared"
+  REPLICA_ENABLED: "false"
+  CORS_ORIGINS: "http://localhost:18080,http://127.0.0.1:18080"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: mysql-root-secret
+  namespace: daily-shop-lab
+type: Opaque
+stringData:
+  MYSQL_ROOT_PASSWORD: "change-me-root"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: app-secret
+  namespace: daily-shop-lab
+type: Opaque
+stringData:
+  # 与 04-mysql-init-configmap.yaml 中 V003 演示账号保持一致；生产变更需同步执行 ALTER USER，禁止只改 Secret
+  DB_USER: "shop"
+  DB_PASSWORD: "CHANGE_ME_BEFORE_USE"
+  ANALYTICS_DB_USER: "analytics_ro"
+  ANALYTICS_DB_PASSWORD: "CHANGE_ME_BEFORE_USE"
+  JWT_SECRET: "change-me-jwt-secret-at-least-32-bytes-long"

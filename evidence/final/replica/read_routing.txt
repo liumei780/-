@@ -1,0 +1,9 @@
+== Read routing drill: replica unavailable -> primary fallback ==
+replica paused, backend health: available=False, lag=-1
+wrote LIVE event on primary after pause: PV:1:1:ec2ae5157041443ca0f8f4b784f0fef3
+overview while replica paused: status=200, usedReplica=False, pv=2, cached=False
+events while replica paused: status=200, usedReplica=False, count=2, contains_after_view=True
+replica resumed, health available=True, lag=0
+overview after resume: status=200, usedReplica=True, pv=2, cached=False
+events after resume: status=200, usedReplica=True, contains_after_view=True
+[PASS] 暂停复制时运营接口回落主库并读到新事件；恢复后回到从库且追平

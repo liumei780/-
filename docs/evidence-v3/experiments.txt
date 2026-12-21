@@ -1,0 +1,112 @@
+== environment ==
+project=daily-shop-v3sample port=5528 clone=daily_shop_idxlab_v3
+server=('3ab6a4b2-fd10-11f1-80af-3a0d04973138', datetime.datetime(2026, 12, 21, 8, 22, 32, 485000))
+== source row counts (read-only) ==
+shop_order=1000085
+order_status_history=2000162
+behavior_event=4419784
+busy_settled_day=2025-03-23 completed_receipts=703
+clone copied in 225.84s
+
+== BEFORE new indexes ==
+receipts count/sum result=((703, Decimal('28898.90')),) median_ms=1194.24 runs=[2202.95, 1697.6, 1194.24, 1150.49, 1146.29]
+EXPLAIN ANALYZE receipt count/sum:
+-> Aggregate: sum(shop_order.settled_amount), count(0)  (cost=13993 rows=1) (actual time=1199..1199 rows=1 loops=1)
+    -> Filter: ((shop_order.total_amount = shop_order.settled_amount) and (shop_order.settled_at is not null) and (shop_order.settled_by is not null) and (shop_order.settled_at >= TIMESTAMP'2025-03-22 16:00:00') and (shop_order.settled_at < TIMESTAMP'2025-03-23 16:00:00'))  (cost=11527 rows=24667) (actual time=769..1199 rows=703 loops=1)
+        -> Index lookup on shop_order using idx_order_status_created (status='COMPLETED')  (cost=11527 rows=493447) (actual time=0.237..1090 rows=900057 loops=1)
+
+DATE() function result=((703, Decimal('28898.90')),) median_ms=1235.02
+EXPLAIN ANALYZE DATE() function:
+-> Aggregate: sum(shop_order.settled_amount), count(0)  (cost=53470 rows=1) (actual time=1322..1322 rows=1 loops=1)
+    -> Filter: ((shop_order.total_amount = shop_order.settled_amount) and (shop_order.settled_at is not null) and (shop_order.settled_by is not null) and (cast((shop_order.settled_at + interval 8 hour) as date) = '2025-03-23'))  (cost=31265 rows=222051) (actual time=837..1322 rows=703 loops=1)
+        -> Index lookup on shop_order using idx_order_status_created (status='COMPLETED')  (cost=31265 rows=493447) (actual time=0.223..1108 rows=900057 loops=1)
+
+missing-receipt check result=((0,),) median_ms=518.71
+EXPLAIN ANALYZE missing-receipt check:
+-> Aggregate: count(0)  (cost=198311 rows=1) (actual time=508..508 rows=1 loops=1)
+    -> Nested loop inner join  (cost=195340 rows=29711) (actual time=508..508 rows=0 loops=1)
+        -> Filter: ((o.settled_at is null) or (o.settled_by is null) or (o.settled_amount is null))  (cost=101709 rows=267449) (actual time=0.0359..254 rows=100029 loops=1)
+            -> Table scan on o  (cost=101709 rows=986895) (actual time=0.0351..199 rows=1e+6 loops=1)
+        -> Filter: ((h.created_at >= TIMESTAMP'2025-03-22 16:00:00') and (h.created_at < TIMESTAMP'2025-03-23 16:00:00'))  (cost=0.25 rows=0.111) (actual time=0.00244..0.00244 rows=0 loops=100029)
+            -> Single-row index lookup on h using uk_status_history_order_to (order_id=o.id, to_status='COMPLETED')  (cost=0.25 rows=1) (actual time=0.00233..0.00233 rows=10e-6 loops=100029)
+
+
+== deep pagination ==
+previous row offset=499999 first=(1500086, datetime.datetime(2024, 6, 1, 3, 3, 41, 207000)) median_ms=399.58
+offset=500000 first=(1500085, datetime.datetime(2024, 6, 1, 3, 2, 49, 790000)) last=(1500066, datetime.datetime(2024, 6, 1, 2, 32, 8, 718000)) median_ms=384.33
+cursor after previous row first=(1500085, datetime.datetime(2024, 6, 1, 3, 2, 49, 790000)) last=(1500066, datetime.datetime(2024, 6, 1, 2, 32, 8, 718000)) median_ms=154.01
+cursor==offset500000 identical=True rows=20
+EXPLAIN ANALYZE offset=500000:
+-> Limit/Offset: 20/500000 row(s)  (cost=101710 rows=20) (actual time=486..486 rows=20 loops=1)
+    -> Sort: shop_order.created_at DESC, shop_order.id DESC, limit input to 500020 row(s) per chunk  (cost=101710 rows=986895) (actual time=449..471 rows=500020 loops=1)
+        -> Covering index scan on shop_order using idx_order_buyer_created  (cost=101710 rows=986895) (actual time=0.0399..113 rows=1e+6 loops=1)
+
+EXPLAIN ANALYZE cursor:
+-> Limit: 20 row(s)  (cost=101710 rows=20) (actual time=242..242 rows=20 loops=1)
+    -> Sort: shop_order.created_at DESC, shop_order.id DESC, limit input to 20 row(s) per chunk  (cost=101710 rows=986895) (actual time=242..242 rows=20 loops=1)
+        -> Filter: ((shop_order.created_at < TIMESTAMP'2024-06-01 03:03:41.207') or ((shop_order.created_at = TIMESTAMP'2024-06-01 03:03:41.207') and (shop_order.id < 1500086)))  (cost=101710 rows=986895) (actual time=0.0311..191 rows=500085 loops=1)
+            -> Covering index scan on shop_order using idx_order_buyer_created  (cost=101710 rows=986895) (actual time=0.0293..112 rows=1e+6 loops=1)
+
+
+== purchase peaks 2026-12-15..2026-12-21 ==
+with idx_behavior_type_time rows=20 total=108 median_ms=1.20
+IGNORE INDEX rows=20 total=108 median_ms=2.26
+peak results identical=True buckets=[(0, 3), (1, 4), (2, 2), (3, 1), (5, 1), (6, 2), (7, 1), (8, 2), (9, 10), (10, 18), (11, 14), (12, 12), (13, 9), (14, 7), (15, 7), (16, 7), (19, 1), (20, 1), (21, 5), (22, 1)]
+EXPLAIN ANALYZE peaks (default):
+-> Sort: h  (actual time=0.58..0.581 rows=20 loops=1)
+    -> Table scan on <temporary>  (actual time=0.57..0.572 rows=20 loops=1)
+        -> Aggregate using temporary table  (actual time=0.569..0.569 rows=20 loops=1)
+            -> Filter: ((behavior_event.event_type = 'buy') and (behavior_event.`source` = 'LIVE') and (behavior_event.event_at >= TIMESTAMP'2026-12-14 16:00:00') and (behavior_event.event_at < TIMESTAMP'2026-12-21 16:00:00'))  (cost=24.1 rows=108) (actual time=0.484..0.53 rows=108 loops=1)
+                -> Covering index range scan on behavior_event using idx_behavior_type_time over (source = 'LIVE' AND event_type = 'buy' AND '2026-12-14 16:00:00.000' <= event_at < '2026-12-21 16:00:00.000')  (cost=24.1 rows=108) (actual time=0.0154..0.0442 rows=108 loops=1)
+
+EXPLAIN ANALYZE peaks (IGNORE idx_behavior_type_time):
+-> Sort: h  (actual time=1.02..1.02 rows=20 loops=1)
+    -> Table scan on <temporary>  (actual time=1.01..1.01 rows=20 loops=1)
+        -> Aggregate using temporary table  (actual time=1.01..1.01 rows=20 loops=1)
+            -> Filter: (behavior_event.event_type = 'buy')  (cost=745 rows=62.3) (actual time=0.11..0.971 rows=108 loops=1)
+                -> Index range scan on behavior_event using idx_behavior_source_time over (source = 'LIVE' AND '2026-12-14 16:00:00.000' <= event_at < '2026-12-21 16:00:00.000'), with index condition: ((behavior_event.`source` = 'LIVE') and (behavior_event.event_at >= TIMESTAMP'2026-12-14 16:00:00') and (behavior_event.event_at < TIMESTAMP'2026-12-21 16:00:00'))  (cost=745 rows=623) (actual time=0.106..0.935 rows=623 loops=1)
+
+
+== ADD INDEX on isolated clone ==
+before data/index bytes={'shop_order': (Decimal('197918720'), Decimal('231063552')), 'order_status_history': (Decimal('138084352'), Decimal('190234624')), 'behavior_event': (Decimal('494927872'), Decimal('1687289856'))}
+CREATE idx_order_settled_status on shop_order: 2.72s
+CREATE idx_history_to_created_order on order_status_history: 3.75s
+CREATE idx_order_created_id on shop_order: 1.05s
+after data/index bytes={'shop_order': (Decimal('197918720'), Decimal('292028416')), 'order_status_history': (Decimal('138084352'), Decimal('276955136')), 'behavior_event': (Decimal('508559360'), Decimal('1735540736'))}
+
+== AFTER new indexes ==
+receipts count/sum result=((703, Decimal('28898.90')),) identical=True median_ms=3.29 runs=[3.29, 3.2, 3.16, 4.17, 3.87]
+EXPLAIN ANALYZE receipt count/sum (after):
+-> Aggregate: sum(shop_order.settled_amount), count(0)  (cost=352 rows=1) (actual time=1.52..1.52 rows=1 loops=1)
+    -> Filter: ((shop_order.total_amount = shop_order.settled_amount) and (shop_order.settled_by is not null))  (cost=317 rows=352) (actual time=0.294..1.43 rows=703 loops=1)
+        -> Index range scan on shop_order using idx_order_settled_status over (status = 'COMPLETED' AND '2025-03-22 16:00:00.000' <= settled_at < '2025-03-23 16:00:00.000'), with index condition: ((shop_order.`status` = 'COMPLETED') and (shop_order.settled_at is not null) and (shop_order.settled_at >= TIMESTAMP'2025-03-22 16:00:00') and (shop_order.settled_at < TIMESTAMP'2025-03-23 16:00:00'))  (cost=317 rows=703) (actual time=0.279..1.33 rows=703 loops=1)
+
+missing-receipt check result=((0,),) identical=True median_ms=3.05
+EXPLAIN ANALYZE missing-receipt check (after):
+-> Aggregate: count(0)  (cost=414 rows=1) (actual time=1.58..1.58 rows=1 loops=1)
+    -> Nested loop inner join  (cost=395 rows=191) (actual time=1.54..1.54 rows=0 loops=1)
+        -> Filter: ((h.to_status = 'COMPLETED') and (h.created_at >= TIMESTAMP'2025-03-22 16:00:00') and (h.created_at < TIMESTAMP'2025-03-23 16:00:00'))  (cost=149 rows=703) (actual time=0.0257..0.323 rows=703 loops=1)
+            -> Covering index range scan on h using idx_history_to_created_order over (to_status = 'COMPLETED' AND '2025-03-22 16:00:00.000' <= created_at < '2025-03-23 16:00:00.000')  (cost=149 rows=703) (actual time=0.0229..0.192 rows=703 loops=1)
+        -> Filter: ((o.settled_at is null) or (o.settled_by is null) or (o.settled_amount is null))  (cost=0.25 rows=0.271) (actual time=0.00161..0.00161 rows=0 loops=703)
+            -> Single-row index lookup on o using PRIMARY (id=h.order_id)  (cost=0.25 rows=1) (actual time=0.0014..0.00143 rows=1 loops=703)
+
+receipt page 20 rows after index median_ms=2.28; IGNORE new index median_ms=1255.64; identical=True
+EXPLAIN ANALYZE receipt page (after):
+-> Limit: 20 row(s)  (cost=317 rows=20) (actual time=0.169..0.176 rows=20 loops=1)
+    -> Filter: ((shop_order.total_amount = shop_order.settled_amount) and (shop_order.settled_by is not null))  (cost=317 rows=352) (actual time=0.168..0.174 rows=20 loops=1)
+        -> Index range scan on shop_order using idx_order_settled_status over (status = 'COMPLETED' AND '2025-03-22 16:00:00.000' <= settled_at < '2025-03-23 16:00:00.000') (reverse), with index condition: ((shop_order.`status` = 'COMPLETED') and (shop_order.settled_at is not null) and (shop_order.settled_at >= TIMESTAMP'2025-03-22 16:00:00') and (shop_order.settled_at < TIMESTAMP'2025-03-23 16:00:00'))  (cost=317 rows=703) (actual time=0.128..0.132 rows=20 loops=1)
+
+deep page offset=500000 median_ms=67.36; cursor median_ms=1.12; identical=True
+EXPLAIN ANALYZE offset=500000 (after):
+-> Limit/Offset: 20/500000 row(s)  (cost=26831 rows=20) (actual time=94.2..94.2 rows=20 loops=1)
+    -> Covering index scan on shop_order using idx_order_created_id (reverse)  (cost=26831 rows=500020) (actual time=0.0369..79 rows=500020 loops=1)
+
+EXPLAIN ANALYZE cursor (after):
+-> Limit: 20 row(s)  (cost=100195 rows=20) (actual time=0.0606..0.0649 rows=20 loops=1)
+    -> Filter: ((shop_order.created_at < TIMESTAMP'2024-06-01 03:03:41.207') or ((shop_order.created_at = TIMESTAMP'2024-06-01 03:03:41.207') and (shop_order.id < 1500086)))  (cost=100195 rows=494051) (actual time=0.0597..0.0629 rows=20 loops=1)
+        -> Covering index range scan on shop_order using idx_order_created_id over (created_at < '2024-06-01 03:03:41.207') OR (created_at = '2024-06-01 03:03:41.207' AND id < 1500086) (reverse)  (cost=100195 rows=494051) (actual time=0.0579..0.0596 rows=20 loops=1)
+
+200 probe inserts rolled back on clone with indexes: 0.320s
+
+== note ==
+All DDL/DML above ran only on schema daily_shop_idxlab_v3; daily_shop was not modified. Clone schema is left for inspection (not dropped).

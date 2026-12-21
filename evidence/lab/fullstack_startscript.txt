@@ -1,0 +1,5 @@
+before restart order 1 PENDING
+before restart TIANCHI 1000000
+after keep-volume restart order 1 PENDING
+after restart TIANCHI 1000000 readPath DB_REPLICA
+PASS fullstack via corrected start.sh app + keep-volume restart

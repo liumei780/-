@@ -1,0 +1,9 @@
+PASS accept normal
+PASS reject wrong service
+PASS reject wrong volume
+PASS reject public
+PASS reject wrong port
+PASS reject wrong backend
+PASS reject recovery published
+PASS reject recovery online
+PASS binlogs: valid, gap, reverse, missing first

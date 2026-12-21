@@ -1,0 +1,45 @@
+flowchart LR
+    subgraph Client["浏览器 · Vue 3 + Vite + Element Plus + ECharts"]
+        B1["买家 /shop /cart /orders"]
+        B2["店员 /staff/orders /staff/stock"]
+        B3["运营 /ops 概览·明细·导入·问数据"]
+    end
+
+    subgraph API["Spring Boot 3 · Spring MVC"]
+        F["RequestId Filter<br/>JWT 拦截器 + @RequireRole"]
+        C["Controller<br/>DTO + Validation"]
+        S["Service<br/>事务边界 / 幂等 / 重试"]
+        A["ControllerAdvice<br/>统一 code/message/data/requestId"]
+    end
+
+    subgraph Data["数据访问 · MyBatis + HikariCP"]
+        M["Mapper XML<br/>绑定参数 / 白名单排序"]
+        R["RoutingDataSource<br/>写→主库，读→从库"]
+        T["behavior_stage<br/>暂存表 LOAD DATA / JDBC 批量"]
+    end
+
+    subgraph DB["MySQL 8.4 / InnoDB"]
+        P[("主库 :3308<br/>ROW binlog + GTID")]
+        Q[("从库 :3309<br/>read_only")]
+        P -->|"异步复制"| Q
+    end
+
+    subgraph Mid["中间件"]
+        RD[("Redis :6380<br/>概览缓存 60s")]
+        AI["OpenAI-compatible<br/>工具调用模型"]
+    end
+
+    B1 --> F
+    B2 --> F
+    B3 --> F
+    F --> C --> S --> M --> R
+    S --> RD
+    S --> T
+    R --> P
+    R --> Q
+    B3 -->|"JWT + OPS 鉴权 /ops/assistant/query"| S
+    S -->|"最多 2 次工具调用"| AI
+    AI -->|"countByType / trendByDay / topCategories"| S
+    S -->|"analytics_ro 只读连接"| Q
+    Q -->|"复制延迟>5s 或不可用"| P
+    RD -->|"缓存未命中"| S

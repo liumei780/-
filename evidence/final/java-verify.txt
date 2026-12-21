@@ -1,0 +1,11 @@
+PROBE warm=1 redis offline=2 after reconnect=2 path=DB_REPLICA
+PROBE route chosen=PRIMARY reported=PRIMARY
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.903 s -- in com.daily.shop.LocalReviewTest
+PROBE decisions=[PRIMARY] threadActualAfterThrow=null
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.021 s -- in com.daily.shop.PrimaryRetryReviewTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.034 s -- in com.daily.shop.ReplicaHealthPolicyTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 29.29 s -- in com.daily.shop.ApiAndOrderIT
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Total time:  49.493 s

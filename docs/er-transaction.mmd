@@ -1,0 +1,104 @@
+erDiagram
+    ROLE ||--o{ APP_USER : "1:N 拥有"
+    APP_USER ||--o| CART : "买家 1:1"
+    CART ||--o{ CART_ITEM : "1:N"
+    PRODUCT ||--o{ CART_ITEM : "N:1"
+    CATEGORY ||--o{ PRODUCT : "1:N"
+    PRODUCT ||--|| INVENTORY : "1:1 库存"
+    APP_USER ||--o{ SHOP_ORDER : "买家 1:N"
+    SHOP_ORDER ||--o{ ORDER_ITEM : "1:N"
+    PRODUCT ||--o{ ORDER_ITEM : "N:1"
+    SHOP_ORDER ||--o{ ORDER_STATUS_HISTORY : "1:N"
+    PRODUCT ||--o{ STOCK_MOVEMENT : "1:N"
+    SHOP_ORDER ||--o{ STOCK_MOVEMENT : "订单扣减/回补"
+    APP_USER ||--o{ STOCK_MOVEMENT : "操作人"
+    APP_USER ||--o{ CART_ADD_REQUEST : "买家 1:N 辅助幂等"
+
+    ROLE {
+        BIGINT id PK
+        VARCHAR code UK "BUYER/CLERK/OPS"
+        VARCHAR name
+    }
+    APP_USER {
+        BIGINT id PK
+        VARCHAR login_name UK
+        VARCHAR password_hash "BCrypt"
+        BIGINT role_id FK
+        TINYINT enabled
+        DATETIME created_at
+    }
+    CATEGORY {
+        BIGINT id PK
+        VARCHAR code UK
+        VARCHAR name
+    }
+    PRODUCT {
+        BIGINT id PK
+        VARCHAR sku UK
+        BIGINT category_id FK
+        VARCHAR name
+        DECIMAL price "CHECK >= 0"
+        TINYINT active
+    }
+    INVENTORY {
+        BIGINT product_id PK,FK
+        INT available "CHECK >= 0"
+        DATETIME updated_at
+    }
+    CART {
+        BIGINT id PK
+        BIGINT buyer_id FK,UK
+        DATETIME created_at
+    }
+    CART_ITEM {
+        BIGINT id PK
+        BIGINT cart_id FK
+        BIGINT product_id FK
+        INT qty "CHECK > 0"
+        INT version "乐观锁"
+    }
+    SHOP_ORDER {
+        BIGINT id PK
+        BIGINT buyer_id FK
+        VARCHAR request_key "UK(buyer,key)"
+        CHAR request_hash "SHA-256"
+        VARCHAR status "PENDING/COMPLETED/CANCELLED"
+        DECIMAL total_amount
+        DATETIME created_at
+    }
+    ORDER_ITEM {
+        BIGINT id PK
+        BIGINT order_id FK
+        BIGINT product_id FK
+        VARCHAR sku_snapshot
+        VARCHAR name_snapshot
+        DECIMAL unit_price
+        INT qty
+    }
+    STOCK_MOVEMENT {
+        BIGINT id PK
+        BIGINT product_id FK
+        BIGINT order_id FK "可空"
+        BIGINT actor_id FK
+        VARCHAR kind "INIT/RESTOCK/DEDUCT/CANCEL"
+        INT delta
+        INT balance_after
+        VARCHAR op_key UK
+        DATETIME created_at
+    }
+    CART_ADD_REQUEST {
+        BIGINT id PK
+        BIGINT buyer_id FK "UK(buyer,key)"
+        VARCHAR request_key "幂等键"
+        BIGINT product_id FK
+        INT qty "CHECK 1..999"
+        DATETIME created_at
+    }
+    ORDER_STATUS_HISTORY {
+        BIGINT id PK
+        BIGINT order_id FK
+        VARCHAR from_status "可空"
+        VARCHAR to_status "UK(order,to)"
+        BIGINT actor_id FK
+        DATETIME created_at
+    }

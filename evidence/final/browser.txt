@@ -1,0 +1,4 @@
+PASS browser: lost add response, 2 requests, 1 key, quantity 1
+PASS browser: lost-request server cart quantity 1
+PASS browser: lost-response server cart quantity 2
+PASS browser: pending PATCH disables checkout, order requests=0, final quantity 3

@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.daily.shop.analytics.AnalyticsMapper">
+  <resultMap id="sourceCount" type="com.daily.shop.analytics.SourceCount">
+    <result column="source" property="source"/>
+    <result column="cnt" property="count"/>
+  </resultMap>
+
+  <resultMap id="dailyTypeCount" type="com.daily.shop.analytics.DailyTypeCount">
+    <result column="stat_date" property="statDate"/>
+    <result column="event_type" property="eventType"/>
+    <result column="cnt" property="count"/>
+  </resultMap>
+
+  <resultMap id="categoryCount" type="com.daily.shop.analytics.CategoryCount">
+    <result column="category_key" property="categoryKey"/>
+    <result column="cnt" property="count"/>
+  </resultMap>
+
+  <resultMap id="typeCount" type="com.daily.shop.analytics.TypeCount">
+    <result column="event_type" property="eventType"/>
+    <result column="cnt" property="count"/>
+  </resultMap>
+
+  <resultMap id="eventBoundary" type="com.daily.shop.analytics.EventBoundary">
+    <result column="min_at" property="minAt"/>
+    <result column="max_at" property="maxAt"/>
+  </resultMap>
+
+  <resultMap id="hourCount" type="com.daily.shop.analytics.HourCount">
+    <result column="bj_hour" property="hour"/>
+    <result column="cnt" property="count"/>
+  </resultMap>
+
+  <resultMap id="eventRow" type="com.daily.shop.analytics.EventRow">
+    <id column="id" property="id"/>
+    <result column="source" property="source"/>
+    <result column="subject_key" property="subjectKey"/>
+    <result column="item_key" property="itemKey"/>
+    <result column="category_key" property="categoryKey"/>
+    <result column="event_type" property="eventType"/>
+    <result column="event_at" property="eventAt"/>
+    <result column="batch_id" property="batchId"/>
+    <result column="event_key" property="eventKey"/>
+  </resultMap>
+
+  <select id="sourceCounts" resultMap="sourceCount">
+    SELECT source, COUNT(*) AS cnt
+    FROM behavior_event
+    GROUP BY source
+    ORDER BY source
+  </select>
+
+  <select id="boundary" resultMap="eventBoundary">
+    SELECT MIN(event_at) AS min_at, MAX(event_at) AS max_at
+    FROM behavior_event
+    WHERE source = #{source}
+  </select>
+
+  <select id="dailyTypeCounts" resultMap="dailyTypeCount">
+    SELECT DATE(DATE_ADD(event_at, INTERVAL 8 HOUR)) AS stat_date,
+           event_type, COUNT(*) AS cnt
+    FROM behavior_event
+    WHERE source = #{source}
+      AND event_at &gt;= #{from}
+      AND event_at &lt; #{to}
+    GROUP BY stat_date, event_type
+    ORDER BY stat_date, event_type
+  </select>
+
+  <select id="topCategories" resultMap="categoryCount">
+    SELECT category_key, COUNT(*) AS cnt
+    FROM behavior_event
+    WHERE source = #{source}
+      AND event_at &gt;= #{from}
+      AND event_at &lt; #{to}
+      AND category_key IS NOT NULL
+    GROUP BY category_key
+    ORDER BY cnt DESC, category_key ASC
+    LIMIT #{topK}
+  </select>
+
+  <sql id="eventFilters">
+    WHERE source = #{source}
+    <if test="subjectKey != null">AND subject_key = #{subjectKey}</if>
+    <if test="categoryKey != null">AND category_key = #{categoryKey}</if>
+    <if test="eventType != null">AND event_type = #{eventType}</if>
+    <if test="itemKey != null">AND item_key = #{itemKey}</if>
+    <if test="from != null">AND event_at &gt;= #{from}</if>
+    <if test="to != null">AND event_at &lt; #{to}</if>
+    <if test="hour != null">AND HOUR(DATE_ADD(event_at, INTERVAL 8 HOUR)) = #{hour}</if>
+  </sql>
+
+  <select id="findEvents" resultMap="eventRow">
+    SELECT id, source, subject_key, item_key, category_key, event_type, event_at,
+           batch_id, event_key
+    FROM behavior_event
+    <include refid="eventFilters"/>
+    <if test="cursorTime != null">
+      AND (event_at &lt; #{cursorTime} OR (event_at = #{cursorTime} AND id &lt; #{cursorId}))
+    </if>
+    ORDER BY event_at DESC, id DESC
+    LIMIT #{limit}
+  </select>
+
+  <select id="countEvents" resultType="long">
+    SELECT COUNT(*) FROM behavior_event
+    <include refid="eventFilters"/>
+  </select>
+
+  <select id="purchaseHours" resultMap="hourCount">
+    SELECT HOUR(DATE_ADD(event_at, INTERVAL 8 HOUR)) AS bj_hour, COUNT(*) AS cnt
+    FROM behavior_event
+    WHERE source = #{source} AND event_type = 'buy'
+      AND event_at &gt;= #{from} AND event_at &lt; #{to}
+    GROUP BY bj_hour
+    ORDER BY bj_hour
+  </select>
+
+  <select id="countByType" resultMap="typeCount">
+    SELECT event_type, COUNT(*) AS cnt
+    FROM behavior_event
+    WHERE source = #{source}
+      AND event_at &gt;= #{from}
+      AND event_at &lt; #{to}
+    <if test="type != null">AND event_type = #{type}</if>
+    GROUP BY event_type
+    ORDER BY event_type
+  </select>
+
+  <select id="trendByDay" resultMap="dailyTypeCount">
+    SELECT DATE(DATE_ADD(event_at, INTERVAL 8 HOUR)) AS stat_date,
+           event_type, COUNT(*) AS cnt
+    FROM behavior_event
+    WHERE source = #{source}
+      AND event_at &gt;= #{from}
+      AND event_at &lt; #{to}
+    <if test="type != null">AND event_type = #{type}</if>
+    GROUP BY stat_date, event_type
+    ORDER BY stat_date, event_type
+  </select>
+</mapper>

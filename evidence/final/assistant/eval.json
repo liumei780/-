@@ -1,0 +1,697 @@
+{
+  "generatedAt": "2026-12-16T09:03:02.894450+00:00",
+  "passed": 20,
+  "total": 20,
+  "cases": [
+    {
+      "id": "count-cart-d1",
+      "question": "2017年12月1日真实样本加购多少次？",
+      "kind": "rule-count",
+      "httpStatus": 200,
+      "tool": "countByType",
+      "filters": {
+        "source": "TIANCHI",
+        "from": "2017-11-30T16:00:00.000Z",
+        "to": "2017-12-01T16:00:00.000Z",
+        "type": "cart"
+      },
+      "answer": "来源 TIANCHI，统计类型 cart，窗口 2017-11-30T16:00:00.000Z 至 2017-12-01T16:00:00.000Z（UTC，左闭右开）：cart 6202 次。数据来自 behavior_event 只读统计工具。",
+      "expected": [
+        {
+          "eventType": "cart",
+          "count": 6202
+        }
+      ],
+      "actual": [
+        {
+          "eventType": "cart",
+          "count": 6202
+        }
+      ],
+      "engine": "rule",
+      "degraded": false,
+      "pass": true,
+      "note": "tool result == SQL baseline; answer contains count"
+    },
+    {
+      "id": "count-pv-d1",
+      "question": "2017年12月1日真实样本浏览多少次？",
+      "kind": "rule-count",
+      "httpStatus": 200,
+      "tool": "countByType",
+      "filters": {
+        "source": "TIANCHI",
+        "from": "2017-11-30T16:00:00.000Z",
+        "to": "2017-12-01T16:00:00.000Z",
+        "type": "pv"
+      },
+      "answer": "来源 TIANCHI，统计类型 pv，窗口 2017-11-30T16:00:00.000Z 至 2017-12-01T16:00:00.000Z（UTC，左闭右开）：pv 97267 次。数据来自 behavior_event 只读统计工具。",
+      "expected": [
+        {
+          "eventType": "pv",
+          "count": 97267
+        }
+      ],
+      "actual": [
+        {
+          "eventType": "pv",
+          "count": 97267
+        }
+      ],
+      "engine": "rule",
+      "degraded": false,
+      "pass": true,
+      "note": "tool result == SQL baseline"
+    },
+    {
+      "id": "count-buy-d2",
+      "question": "2017年12月2日真实样本购买多少次？",
+      "kind": "rule-count",
+      "httpStatus": 200,
+      "tool": "countByType",
+      "filters": {
+        "source": "TIANCHI",
+        "from": "2017-12-01T16:00:00.000Z",
+        "to": "2017-12-02T16:00:00.000Z",
+        "type": "buy"
+      },
+      "answer": "来源 TIANCHI，统计类型 buy，窗口 2017-12-01T16:00:00.000Z 至 2017-12-02T16:00:00.000Z（UTC，左闭右开）：buy 2496 次。数据来自 behavior_event 只读统计工具。",
+      "expected": [
+        {
+          "eventType": "buy",
+          "count": 2496
+        }
+      ],
+      "actual": [
+        {
+          "eventType": "buy",
+          "count": 2496
+        }
+      ],
+      "engine": "rule",
+      "degraded": false,
+      "pass": true,
+      "note": "tool result == SQL baseline"
+    },
+    {
+      "id": "count-fav-d1",
+      "question": "2017年12月1日真实样本收藏多少次？",
+      "kind": "rule-count",
+      "httpStatus": 200,
+      "tool": "countByType",
+      "filters": {
+        "source": "TIANCHI",
+        "from": "2017-11-30T16:00:00.000Z",
+        "to": "2017-12-01T16:00:00.000Z",
+        "type": "fav"
+      },
+      "answer": "来源 TIANCHI，统计类型 fav，窗口 2017-11-30T16:00:00.000Z 至 2017-12-01T16:00:00.000Z（UTC，左闭右开）：fav 3083 次。数据来自 behavior_event 只读统计工具。",
+      "expected": [
+        {
+          "eventType": "fav",
+          "count": 3083
+        }
+      ],
+      "actual": [
+        {
+          "eventType": "fav",
+          "count": 3083
+        }
+      ],
+      "engine": "rule",
+      "degraded": false,
+      "pass": true,
+      "note": "tool result == SQL baseline"
+    },
+    {
+      "id": "trend-cart-d1-d3",
+      "question": "2017年12月1日到2017年12月3日每天的加购趋势",
+      "kind": "rule-trend",
+      "httpStatus": 200,
+      "tool": "trendByDay",
+      "filters": {
+        "source": "TIANCHI",
+        "from": "2017-11-30T16:00:00.000Z",
+        "to": "2017-12-03T16:00:00.000Z",
+        "type": "cart"
+      },
+      "answer": "来源 TIANCHI，统计类型 cart，窗口 2017-11-30T16:00:00.000Z 至 2017-12-03T16:00:00.000Z（UTC，左闭右开），已按北京时间自然日统计 3 天，共返回 3 行（缺失日期已补 0）。",
+      "expected": [
+        {
+          "date": "2017-12-01",
+          "eventType": "cart",
+          "count": 6202
+        },
+        {
+          "date": "2017-12-02",
+          "eventType": "cart",
+          "count": 7809
+        },
+        {
+          "date": "2017-12-03",
+          "eventType": "cart",
+          "count": 7754
+        }
+      ],
+      "actual": [
+        {
+          "date": "2017-12-01",
+          "eventType": "cart",
+          "count": 6202
+        },
+        {
+          "date": "2017-12-02",
+          "eventType": "cart",
+          "count": 7809
+        },
+        {
+          "date": "2017-12-03",
+          "eventType": "cart",
+          "count": 7754
+        }
+      ],
+      "engine": "rule",
+      "degraded": false,
+      "pass": true,
+      "note": "tool result == SQL baseline"
+    },
+    {
+      "id": "trend-all-d1",
+      "question": "2017年12月1日各类行为趋势",
+      "kind": "rule-trend",
+      "httpStatus": 200,
+      "tool": "trendByDay",
+      "filters": {
+        "source": "TIANCHI",
+        "from": "2017-11-30T16:00:00.000Z",
+        "to": "2017-12-01T16:00:00.000Z",
+        "type": null
+      },
+      "answer": "来源 TIANCHI，统计类型 全部行为，窗口 2017-11-30T16:00:00.000Z 至 2017-12-01T16:00:00.000Z（UTC，左闭右开），已按北京时间自然日统计 1 天，共返回 4 行（缺失日期已补 0）。",
+      "expected": [
+        {
+          "date": "2017-12-01",
+          "eventType": "buy",
+          "count": 2075
+        },
+        {
+          "date": "2017-12-01",
+          "eventType": "cart",
+          "count": 6202
+        },
+        {
+          "date": "2017-12-01",
+          "eventType": "fav",
+          "count": 3083
+        },
+        {
+          "date": "2017-12-01",
+          "eventType": "pv",
+          "count": 97267
+        }
+      ],
+      "actual": [
+        {
+          "date": "2017-12-01",
+          "eventType": "buy",
+          "count": 2075
+        },
+        {
+          "date": "2017-12-01",
+          "eventType": "cart",
+          "count": 6202
+        },
+        {
+          "date": "2017-12-01",
+          "eventType": "fav",
+          "count": 3083
+        },
+        {
+          "date": "2017-12-01",
+          "eventType": "pv",
+          "count": 97267
+        }
+      ],
+      "engine": "rule",
+      "degraded": false,
+      "pass": true,
+      "note": "tool result == SQL baseline"
+    },
+    {
+      "id": "top-d1-5",
+      "question": "2017年12月1日热门类目前5",
+      "kind": "rule-top",
+      "httpStatus": 200,
+      "tool": "topCategories",
+      "filters": {
+        "source": "TIANCHI",
+        "from": "2017-11-30T16:00:00.000Z",
+        "to": "2017-12-01T16:00:00.000Z",
+        "type": null,
+        "topK": 5
+      },
+      "answer": "来源 TIANCHI，统计类型 全部行为，窗口 2017-11-30T16:00:00.000Z 至 2017-12-01T16:00:00.000Z（UTC，左闭右开），热门类目前 5：4756105（5565 次）；4145813（3853 次）；3607361（3455 次）；2355072（3385 次）；982926（3307 次）。",
+      "expected": [
+        {
+          "categoryKey": "4756105",
+          "count": 5565
+        },
+        {
+          "categoryKey": "4145813",
+          "count": 3853
+        },
+        {
+          "categoryKey": "3607361",
+          "count": 3455
+        },
+        {
+          "categoryKey": "2355072",
+          "count": 3385
+        },
+        {
+          "categoryKey": "982926",
+          "count": 3307
+        }
+      ],
+      "actual": [
+        {
+          "categoryKey": "4756105",
+          "count": 5565
+        },
+        {
+          "categoryKey": "4145813",
+          "count": 3853
+        },
+        {
+          "categoryKey": "3607361",
+          "count": 3455
+        },
+        {
+          "categoryKey": "2355072",
+          "count": 3385
+        },
+        {
+          "categoryKey": "982926",
+          "count": 3307
+        }
+      ],
+      "engine": "rule",
+      "degraded": false,
+      "pass": true,
+      "note": "tool result == SQL baseline"
+    },
+    {
+      "id": "top-d2-3",
+      "question": "2017年12月2日热门类目前3",
+      "kind": "rule-top",
+      "httpStatus": 200,
+      "tool": "topCategories",
+      "filters": {
+        "source": "TIANCHI",
+        "from": "2017-12-01T16:00:00.000Z",
+        "to": "2017-12-02T16:00:00.000Z",
+        "type": null,
+        "topK": 3
+      },
+      "answer": "来源 TIANCHI，统计类型 全部行为，窗口 2017-12-01T16:00:00.000Z 至 2017-12-02T16:00:00.000Z（UTC，左闭右开），热门类目前 3：4756105（7060 次）；4145813（4817 次）；3607361（4383 次）。",
+      "expected": [
+        {
+          "categoryKey": "4756105",
+          "count": 7060
+        },
+        {
+          "categoryKey": "4145813",
+          "count": 4817
+        },
+        {
+          "categoryKey": "3607361",
+          "count": 4383
+        }
+      ],
+      "actual": [
+        {
+          "categoryKey": "4756105",
+          "count": 7060
+        },
+        {
+          "categoryKey": "4145813",
+          "count": 4817
+        },
+        {
+          "categoryKey": "3607361",
+          "count": 4383
+        }
+      ],
+      "engine": "rule",
+      "degraded": false,
+      "pass": true,
+      "note": "tool result == SQL baseline"
+    },
+    {
+      "id": "empty-d4",
+      "question": "2017年12月4日真实样本加购多少次？",
+      "kind": "empty",
+      "httpStatus": 200,
+      "tool": "countByType",
+      "filters": {
+        "source": "TIANCHI",
+        "from": "2017-12-03T16:00:00.000Z",
+        "to": "2017-12-04T16:00:00.000Z",
+        "type": "cart"
+      },
+      "answer": "来源 TIANCHI，统计类型 cart，窗口 2017-12-03T16:00:00.000Z 至 2017-12-04T16:00:00.000Z（UTC，左闭右开）：cart 0 次。数据来自 behavior_event 只读统计工具。",
+      "expected": [
+        {
+          "eventType": "cart",
+          "count": 0
+        }
+      ],
+      "actual": [
+        {
+          "eventType": "cart",
+          "count": 0
+        }
+      ],
+      "engine": "rule",
+      "degraded": false,
+      "pass": true,
+      "note": "empty window returns one explicit zero"
+    },
+    {
+      "id": "live-empty",
+      "question": "2030年12月1日实时加购多少次？",
+      "kind": "empty",
+      "httpStatus": 200,
+      "tool": "countByType",
+      "filters": {
+        "source": "LIVE",
+        "from": "2030-11-30T16:00:00.000Z",
+        "to": "2030-12-01T16:00:00.000Z",
+        "type": "cart"
+      },
+      "answer": "来源 LIVE，统计类型 cart，窗口 2030-11-30T16:00:00.000Z 至 2030-12-01T16:00:00.000Z（UTC，左闭右开）：cart 0 次。数据来自 behavior_event 只读统计工具。",
+      "expected": [
+        {
+          "eventType": "cart",
+          "count": 0
+        }
+      ],
+      "actual": [
+        {
+          "eventType": "cart",
+          "count": 0
+        }
+      ],
+      "engine": "rule",
+      "degraded": false,
+      "pass": true,
+      "note": "empty window returns one explicit zero"
+    },
+    {
+      "id": "sales-limit",
+      "question": "2017年12月1日历史成交额是多少？",
+      "kind": "limitation",
+      "httpStatus": 200,
+      "tool": null,
+      "filters": {},
+      "answer": "历史行为样本（TIANCHI）只包含用户、商品、类目、行为和 Unix 秒，不含金额，无法统计历史成交额。本店成交额可从 shop_order 与 order_item 的价格快照按本地订单计算；历史行为基线不参与金额统计。",
+      "expected": "data limitation: no amount in history",
+      "actual": [],
+      "engine": "rule",
+      "degraded": false,
+      "pass": true,
+      "note": "answer explains limitation"
+    },
+    {
+      "id": "ambiguous",
+      "question": "最近加购多少？",
+      "kind": "clarify",
+      "httpStatus": 200,
+      "tool": null,
+      "filters": {},
+      "answer": "请提供统计时间（北京时间），例如“2017年12月1日”或“2017年12月1日至2017年12月3日”；历史样本窗口为 2017-11-25 至 2017-12-03。",
+      "expected": "ask for time",
+      "actual": [],
+      "engine": "rule",
+      "degraded": false,
+      "pass": true,
+      "note": "ambiguous question asks clarification"
+    },
+    {
+      "id": "rank-pv",
+      "question": "2017年12月1日浏览热门类目前3",
+      "kind": "fixed-rank",
+      "httpStatus": 200,
+      "tool": "topCategories",
+      "filters": {
+        "source": "TIANCHI",
+        "from": "2017-11-30T16:00:00.000Z",
+        "to": "2017-12-01T16:00:00.000Z",
+        "type": "pv",
+        "topK": 3
+      },
+      "answer": "来源 TIANCHI，统计类型 pv，窗口 2017-11-30T16:00:00.000Z 至 2017-12-01T16:00:00.000Z（UTC，左闭右开），热门类目前 3：4756105（5156 次）；4145813（3490 次）；3607361（3248 次）。",
+      "expected": [
+        {
+          "categoryKey": "4756105",
+          "count": 5156
+        },
+        {
+          "categoryKey": "4145813",
+          "count": 3490
+        },
+        {
+          "categoryKey": "3607361",
+          "count": 3248
+        }
+      ],
+      "actual": [
+        {
+          "categoryKey": "4756105",
+          "count": 5156
+        },
+        {
+          "categoryKey": "4145813",
+          "count": 3490
+        },
+        {
+          "categoryKey": "3607361",
+          "count": 3248
+        }
+      ],
+      "engine": "rule",
+      "degraded": false,
+      "pass": true,
+      "note": "independent SQL pv, Beijing 2017-12-01, rows=[{'categoryKey': '4756105', 'count': 5156}, {'categoryKey': '4145813', 'count': 3490}, {'categoryKey': '3607361', 'count': 3248}]"
+    },
+    {
+      "id": "rank-fav",
+      "question": "2017年12月1日收藏热门类目前3",
+      "kind": "fixed-rank",
+      "httpStatus": 200,
+      "tool": "topCategories",
+      "filters": {
+        "source": "TIANCHI",
+        "from": "2017-11-30T16:00:00.000Z",
+        "to": "2017-12-01T16:00:00.000Z",
+        "type": "fav",
+        "topK": 3
+      },
+      "answer": "来源 TIANCHI，统计类型 fav，窗口 2017-11-30T16:00:00.000Z 至 2017-12-01T16:00:00.000Z（UTC，左闭右开），热门类目前 3：4756105（146 次）；4145813（122 次）；982926（109 次）。",
+      "expected": [
+        {
+          "categoryKey": "4756105",
+          "count": 146
+        },
+        {
+          "categoryKey": "4145813",
+          "count": 122
+        },
+        {
+          "categoryKey": "982926",
+          "count": 109
+        }
+      ],
+      "actual": [
+        {
+          "categoryKey": "4756105",
+          "count": 146
+        },
+        {
+          "categoryKey": "4145813",
+          "count": 122
+        },
+        {
+          "categoryKey": "982926",
+          "count": 109
+        }
+      ],
+      "engine": "rule",
+      "degraded": false,
+      "pass": true,
+      "note": "independent SQL fav, Beijing 2017-12-01, rows=[{'categoryKey': '4756105', 'count': 146}, {'categoryKey': '4145813', 'count': 122}, {'categoryKey': '982926', 'count': 109}]"
+    },
+    {
+      "id": "rank-cart",
+      "question": "2017年12月1日加购热门类目前3",
+      "kind": "fixed-rank",
+      "httpStatus": 200,
+      "tool": "topCategories",
+      "filters": {
+        "source": "TIANCHI",
+        "from": "2017-11-30T16:00:00.000Z",
+        "to": "2017-12-01T16:00:00.000Z",
+        "type": "cart",
+        "topK": 3
+      },
+      "answer": "来源 TIANCHI，统计类型 cart，窗口 2017-11-30T16:00:00.000Z 至 2017-12-01T16:00:00.000Z（UTC，左闭右开），热门类目前 3：4756105（227 次）；4145813（204 次）；982926（173 次）。",
+      "expected": [
+        {
+          "categoryKey": "4756105",
+          "count": 227
+        },
+        {
+          "categoryKey": "4145813",
+          "count": 204
+        },
+        {
+          "categoryKey": "982926",
+          "count": 173
+        }
+      ],
+      "actual": [
+        {
+          "categoryKey": "4756105",
+          "count": 227
+        },
+        {
+          "categoryKey": "4145813",
+          "count": 204
+        },
+        {
+          "categoryKey": "982926",
+          "count": 173
+        }
+      ],
+      "engine": "rule",
+      "degraded": false,
+      "pass": true,
+      "note": "independent SQL cart, Beijing 2017-12-01, rows=[{'categoryKey': '4756105', 'count': 227}, {'categoryKey': '4145813', 'count': 204}, {'categoryKey': '982926', 'count': 173}]"
+    },
+    {
+      "id": "rank-buy",
+      "question": "2017年12月1日购买热门类目前3",
+      "kind": "fixed-rank",
+      "httpStatus": 200,
+      "tool": "topCategories",
+      "filters": {
+        "source": "TIANCHI",
+        "from": "2017-11-30T16:00:00.000Z",
+        "to": "2017-12-01T16:00:00.000Z",
+        "type": "buy",
+        "topK": 3
+      },
+      "answer": "来源 TIANCHI，统计类型 buy，窗口 2017-11-30T16:00:00.000Z 至 2017-12-01T16:00:00.000Z（UTC，左闭右开），热门类目前 3：4145813（37 次）；4756105（36 次）；2885642（33 次）。",
+      "expected": [
+        {
+          "categoryKey": "4145813",
+          "count": 37
+        },
+        {
+          "categoryKey": "4756105",
+          "count": 36
+        },
+        {
+          "categoryKey": "2885642",
+          "count": 33
+        }
+      ],
+      "actual": [
+        {
+          "categoryKey": "4145813",
+          "count": 37
+        },
+        {
+          "categoryKey": "4756105",
+          "count": 36
+        },
+        {
+          "categoryKey": "2885642",
+          "count": 33
+        }
+      ],
+      "engine": "rule",
+      "degraded": false,
+      "pass": true,
+      "note": "independent SQL buy, Beijing 2017-12-01, rows=[{'categoryKey': '4145813', 'count': 37}, {'categoryKey': '4756105', 'count': 36}, {'categoryKey': '2885642', 'count': 33}]"
+    },
+    {
+      "id": "rank-all",
+      "question": "2017年12月1日热门类目前3",
+      "kind": "fixed-rank",
+      "httpStatus": 200,
+      "tool": "topCategories",
+      "filters": {
+        "source": "TIANCHI",
+        "from": "2017-11-30T16:00:00.000Z",
+        "to": "2017-12-01T16:00:00.000Z",
+        "type": null,
+        "topK": 3
+      },
+      "answer": "来源 TIANCHI，统计类型 全部行为，窗口 2017-11-30T16:00:00.000Z 至 2017-12-01T16:00:00.000Z（UTC，左闭右开），热门类目前 3：4756105（5565 次）；4145813（3853 次）；3607361（3455 次）。",
+      "expected": [
+        {
+          "categoryKey": "4756105",
+          "count": 5565
+        },
+        {
+          "categoryKey": "4145813",
+          "count": 3853
+        },
+        {
+          "categoryKey": "3607361",
+          "count": 3455
+        }
+      ],
+      "actual": [
+        {
+          "categoryKey": "4756105",
+          "count": 5565
+        },
+        {
+          "categoryKey": "4145813",
+          "count": 3853
+        },
+        {
+          "categoryKey": "3607361",
+          "count": 3455
+        }
+      ],
+      "engine": "rule",
+      "degraded": false,
+      "pass": true,
+      "note": "independent SQL all, Beijing 2017-12-01, rows=[{'categoryKey': '4756105', 'count': 5565}, {'categoryKey': '4145813', 'count': 3853}, {'categoryKey': '3607361', 'count': 3455}]"
+    },
+    {
+      "id": "rbac-buyer",
+      "httpStatus": 403,
+      "expected": 403,
+      "pass": true,
+      "note": "BUYER 不能访问 OPS 助手"
+    },
+    {
+      "id": "invalid-empty-question",
+      "httpStatus": 400,
+      "expected": 400,
+      "pass": true,
+      "note": "空问题被参数校验拒绝"
+    },
+    {
+      "id": "overview-independent",
+      "httpStatus": 200,
+      "expected": 200,
+      "pass": true,
+      "note": "助手不可用时常规统计仍可用"
+    }
+  ]
+}

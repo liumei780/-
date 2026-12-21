@@ -1,0 +1,2 @@
+PASS start.ps1 -Mode dev exit=0, Vite proxy -> daily-shop-lab UP
+PASS stop.ps1, no workers listening on 45173/48080, PID records removed

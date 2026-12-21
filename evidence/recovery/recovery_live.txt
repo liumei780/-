@@ -1,0 +1,23 @@
+== LIVE behavior PITR drill ==
+primary reset: LIVE events/orders/cart items cleared
+before backup: TIANCHI=1000000, LIVE=0
+[1/7] full backup with source position
+backup size: 141.7 MB
+backup position: mysql-bin.000003:370065093
+-- CHANGE REPLICATION SOURCE TO SOURCE_LOG_FILE='mysql-bin.000003', SOURCE_LOG_POS=370065093;
+[2/7] create 3 LIVE pv events through API
+LIVE after API writes: 3; keys=['PV:1:1:ccaeed5f7ee247f7990795285f4068a9', 'PV:1:1:97644c41fa4c4e3587889d61cd510f04', 'PV:1:1:1fed05b60b02426585e9614adb9391ed']
+[3/7] record delete boundary and delete 2 LIVE events
+delete boundary: mysql-bin.000003:370066302
+after mistaken delete: LIVE count=1, remaining=['PV:1:1:1fed05b60b02426585e9614adb9391ed']
+[4/7] restore full backup into isolated instance
+after full restore: LIVE=0 (expected 0), TIANCHI=1000000 (expected 1000000)
+[5/7] copy binlogs and replay from backup position to before delete
+replay.sql size: 4.0 KB
+[6/7] verify recovered LIVE events and TIANCHI baseline
+after PITR: LIVE count=3; keys=['PV:1:1:1fed05b60b02426585e9614adb9391ed', 'PV:1:1:97644c41fa4c4e3587889d61cd510f04', 'PV:1:1:ccaeed5f7ee247f7990795285f4068a9']
+after PITR: TIANCHI=1000000
+[PASS] LIVE 3 条行为全部恢复，误删未生效，TIANCHI 1,000,000 未受影响
+[7/7] cleanup
+primary demo state reset; large backup/binlog removed; recovery instance stopped
+kept: recovery_live.txt, replay-live.sql

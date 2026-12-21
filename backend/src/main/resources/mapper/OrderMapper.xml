@@ -1,0 +1,336 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.daily.shop.order.OrderMapper">
+  <resultMap id="orderRow" type="com.daily.shop.order.OrderRow">
+    <id column="id" property="id"/>
+    <result column="buyer_id" property="buyerId"/>
+    <result column="buyer_name" property="buyerName"/>
+    <result column="request_key" property="requestKey"/>
+    <result column="request_hash" property="requestHash"/>
+    <result column="status" property="status"/>
+    <result column="total_amount" property="totalAmount"/>
+    <result column="created_at" property="createdAt"/>
+    <result column="item_count" property="itemCount"/>
+    <result column="settled_at" property="settledAt"/>
+    <result column="settled_amount" property="settledAmount"/>
+    <result column="settled_by" property="settledBy"/>
+    <result column="settled_by_name" property="settledByName"/>
+    <result column="event_time" property="eventTime"/>
+    <result column="summary" property="summary"/>
+  </resultMap>
+
+  <resultMap id="orderItemRow" type="com.daily.shop.order.OrderItemRow">
+    <id column="id" property="id"/>
+    <result column="order_id" property="orderId"/>
+    <result column="product_id" property="productId"/>
+    <result column="sku_snapshot" property="skuSnapshot"/>
+    <result column="name_snapshot" property="nameSnapshot"/>
+    <result column="unit_price" property="unitPrice"/>
+    <result column="qty" property="qty"/>
+    <result column="spec_snapshot" property="specSnapshot"/>
+    <result column="unit_snapshot" property="unitSnapshot"/>
+    <result column="image_path_snapshot" property="imagePathSnapshot"/>
+  </resultMap>
+
+  <resultMap id="statusHistoryRow" type="com.daily.shop.order.StatusHistoryRow">
+    <id column="id" property="id"/>
+    <result column="order_id" property="orderId"/>
+    <result column="from_status" property="fromStatus"/>
+    <result column="to_status" property="toStatus"/>
+    <result column="actor_id" property="actorId"/>
+    <result column="actor_name" property="actorName"/>
+    <result column="created_at" property="createdAt"/>
+  </resultMap>
+
+  <resultMap id="cartItemLockRow" type="com.daily.shop.order.CartItemLockRow">
+    <id column="id" property="id"/>
+    <result column="product_id" property="productId"/>
+    <result column="qty" property="qty"/>
+    <result column="version" property="version"/>
+  </resultMap>
+
+  <resultMap id="inventoryRow" type="com.daily.shop.order.InventoryRow">
+    <id column="product_id" property="productId"/>
+    <result column="available" property="available"/>
+  </resultMap>
+
+  <resultMap id="productRow" type="com.daily.shop.catalog.ProductRow">
+    <id column="id" property="id"/>
+    <result column="sku" property="sku"/>
+    <result column="category_id" property="categoryId"/>
+    <result column="name" property="name"/>
+    <result column="price" property="price"/>
+    <result column="active" property="active"/>
+  </resultMap>
+
+  <sql id="orderBaseColumns">
+    o.id, o.buyer_id, u.login_name AS buyer_name, o.request_key, o.request_hash,
+    o.status, o.total_amount, o.created_at, o.settled_at, o.settled_amount, o.settled_by
+  </sql>
+
+  <select id="findByRequestKey" resultMap="orderRow">
+    SELECT <include refid="orderBaseColumns"/>
+    FROM shop_order o JOIN app_user u ON u.id = o.buyer_id
+    WHERE o.buyer_id = #{buyerId} AND o.request_key = #{requestKey}
+  </select>
+
+  <select id="findById" resultMap="orderRow">
+    SELECT <include refid="orderBaseColumns"/>
+    FROM shop_order o JOIN app_user u ON u.id = o.buyer_id
+    WHERE o.id = #{id}
+  </select>
+
+  <select id="lockOrder" resultMap="orderRow">
+    SELECT <include refid="orderBaseColumns"/>
+    FROM shop_order o JOIN app_user u ON u.id = o.buyer_id
+    WHERE o.id = #{id}
+    FOR UPDATE
+  </select>
+
+  <select id="lockCart" resultType="long">
+    SELECT id FROM cart WHERE buyer_id = #{buyerId} FOR UPDATE
+  </select>
+
+  <insert id="insertCart">
+    INSERT IGNORE INTO cart (buyer_id) VALUES (#{buyerId})
+  </insert>
+
+  <select id="lockCartItems" resultMap="cartItemLockRow">
+    SELECT id, product_id, qty, version
+    FROM cart_item
+    WHERE cart_id = #{cartId} AND id IN
+    <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    ORDER BY id
+    FOR UPDATE
+  </select>
+
+  <select id="lockProducts" resultMap="productRow">
+    SELECT id, sku, category_id, name, price, active, image_path, spec, unit
+    FROM product
+    WHERE id IN
+    <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    ORDER BY id
+    FOR UPDATE
+  </select>
+
+  <select id="lockInventories" resultMap="inventoryRow">
+    SELECT product_id, available
+    FROM inventory
+    WHERE product_id IN
+    <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    ORDER BY product_id
+    FOR UPDATE
+  </select>
+
+  <update id="deductInventory">
+    UPDATE inventory
+    SET available = available - #{qty}
+    WHERE product_id = #{productId} AND available &gt;= #{qty}
+  </update>
+
+  <update id="addInventory">
+    UPDATE inventory
+    SET available = available + #{qty}
+    WHERE product_id = #{productId}
+  </update>
+
+  <insert id="insertOrder" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+    INSERT INTO shop_order
+      (buyer_id, request_key, request_hash, status, total_amount, created_at)
+    VALUES
+      (#{buyerId}, #{requestKey}, #{requestHash}, 'PENDING', #{totalAmount}, #{createdAt})
+  </insert>
+
+  <insert id="insertOrderItem">
+    INSERT INTO order_item
+      (order_id, product_id, sku_snapshot, name_snapshot, unit_price, qty,
+       spec_snapshot, unit_snapshot, image_path_snapshot)
+    VALUES
+      (#{orderId}, #{productId}, #{skuSnapshot}, #{nameSnapshot}, #{unitPrice}, #{qty},
+       #{specSnapshot}, #{unitSnapshot}, #{imagePathSnapshot})
+  </insert>
+
+  <insert id="insertStatusHistory">
+    INSERT INTO order_status_history
+      (order_id, from_status, to_status, actor_id, created_at)
+    VALUES
+      (#{orderId}, #{fromStatus}, #{toStatus}, #{actorId}, #{createdAt})
+  </insert>
+
+  <insert id="insertMovement">
+    INSERT INTO stock_movement
+      (product_id, order_id, actor_id, kind, delta, balance_after, reason, op_key, created_at)
+    VALUES
+      (#{productId}, #{orderId}, #{actorId}, #{kind}, #{delta}, #{balanceAfter},
+       #{reason}, #{opKey}, #{createdAt})
+  </insert>
+
+  <insert id="insertBuyEvent">
+    INSERT INTO behavior_event
+      (source, subject_key, item_key, category_key, event_type, event_at, batch_id, event_key)
+    VALUES
+      ('LIVE', #{subjectKey}, #{itemKey}, #{categoryKey}, 'buy', #{eventAt}, NULL, #{eventKey})
+  </insert>
+
+  <delete id="deleteCartItems">
+    DELETE FROM cart_item
+    WHERE cart_id = #{cartId} AND id IN
+    <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+  </delete>
+
+  <update id="settleOrder">
+    UPDATE shop_order SET settled_by = #{clerkId}, settled_amount = #{amount}, settled_at = #{settledAt}
+    WHERE id = #{id}
+  </update>
+
+  <select id="staffSummary" resultType="map">
+    SELECT
+      (SELECT COUNT(*) FROM shop_order WHERE status = 'PENDING') AS pendingCount,
+      (SELECT COUNT(*) FROM order_status_history WHERE to_status = 'COMPLETED' AND created_at >= #{from} AND created_at &lt; #{to}) AS todayCompleted,
+      (SELECT COUNT(*) FROM order_status_history WHERE to_status = 'CANCELLED' AND created_at >= #{from} AND created_at &lt; #{to}) AS todayCancelled,
+      (SELECT COALESCE(SUM(settled_amount), 0) FROM shop_order WHERE settled_at >= #{from} AND settled_at &lt; #{to}) AS todaySettled
+  </select>
+
+  <update id="updateOrderStatus">
+    UPDATE shop_order
+    SET status = #{toStatus}
+    WHERE id = #{id} AND status = #{fromStatus}
+  </update>
+
+  <select id="findItems" resultMap="orderItemRow">
+    SELECT id, order_id, product_id, sku_snapshot, name_snapshot, unit_price, qty,
+           spec_snapshot, unit_snapshot, image_path_snapshot
+    FROM order_item
+    WHERE order_id = #{orderId}
+    ORDER BY product_id, id
+  </select>
+
+  <select id="findHistory" resultMap="statusHistoryRow">
+    SELECT h.id, h.order_id, h.from_status, h.to_status, h.actor_id,
+           u.login_name AS actor_name, h.created_at
+    FROM order_status_history h
+    JOIN app_user u ON u.id = h.actor_id
+    WHERE h.order_id = #{orderId}
+    ORDER BY h.id
+  </select>
+
+  <select id="listBuyerOrders" resultMap="orderRow">
+    SELECT <include refid="orderBaseColumns"/>,
+      (SELECT COUNT(*) FROM order_item oi WHERE oi.order_id = o.id) AS item_count
+    FROM shop_order o JOIN app_user u ON u.id = o.buyer_id
+    WHERE o.buyer_id = #{buyerId}
+    ORDER BY o.created_at DESC, o.id DESC
+    LIMIT #{limit}
+  </select>
+
+  <sql id="recordCols">
+    o.id, o.buyer_id, u.login_name AS buyer_name, o.request_key, o.request_hash,
+    o.status, o.total_amount, o.created_at, o.settled_at, o.settled_amount, o.settled_by,
+    su.login_name AS settled_by_name,
+    CASE WHEN #{scope} = 'pending' THEN o.created_at ELSE h.created_at END AS event_time,
+    (SELECT GROUP_CONCAT(i.name_snapshot ORDER BY i.product_id SEPARATOR '、') FROM order_item i WHERE i.order_id=o.id) AS summary,
+    (SELECT COUNT(*) FROM order_item i WHERE i.order_id=o.id) AS item_count
+  </sql>
+  <select id="findStaffRecords" resultMap="orderRow">
+    SELECT <include refid="recordCols"/>
+    FROM shop_order o JOIN app_user u ON u.id=o.buyer_id
+    LEFT JOIN app_user su ON su.id=o.settled_by
+    LEFT JOIN order_status_history h ON h.order_id=o.id AND h.to_status=o.status
+    <where>
+      <if test="scope == 'pending'">AND o.status='PENDING'</if>
+      <if test="scope != 'pending'">AND o.status=#{scope} AND h.created_at &gt;= #{from} AND h.created_at &lt; #{to}</if>
+      <if test="keywordId != null">AND o.id=#{keywordId}</if>
+    </where>
+    ORDER BY
+    <choose>
+      <when test="scope == 'pending'">o.created_at ASC, o.id ASC</when>
+      <otherwise>h.created_at DESC, o.id DESC</otherwise>
+    </choose>
+    LIMIT #{limit} OFFSET #{offset}
+  </select>
+  <select id="countStaffRecords" resultType="long">
+    SELECT COUNT(*) FROM shop_order o
+    LEFT JOIN order_status_history h ON h.order_id=o.id AND h.to_status=o.status
+    <where>
+      <if test="scope == 'pending'">AND o.status='PENDING'</if>
+      <if test="scope != 'pending'">AND o.status=#{scope} AND h.created_at &gt;= #{from} AND h.created_at &lt; #{to}</if>
+      <if test="keywordId != null">AND o.id=#{keywordId}</if>
+    </where>
+  </select>
+  <select id="findReceipts" resultMap="orderRow">
+    SELECT o.id, o.buyer_id, u.login_name AS buyer_name, o.request_key, o.request_hash,
+      o.status, o.total_amount, o.created_at, o.settled_at, o.settled_amount, o.settled_by,
+      su.login_name AS settled_by_name, o.settled_at AS event_time,
+      (SELECT GROUP_CONCAT(i.name_snapshot ORDER BY i.product_id SEPARATOR '、') FROM order_item i WHERE i.order_id=o.id) AS summary,
+      (SELECT COUNT(*) FROM order_item i WHERE i.order_id=o.id) AS item_count
+    FROM shop_order o JOIN app_user u ON u.id=o.buyer_id
+    LEFT JOIN app_user su ON su.id=o.settled_by
+    LEFT JOIN order_status_history h ON h.order_id=o.id AND h.to_status='COMPLETED'
+    WHERE o.status='COMPLETED' AND o.settled_at IS NOT NULL AND o.settled_by IS NOT NULL AND o.settled_amount=o.total_amount
+      AND o.settled_at &gt;= #{from} AND o.settled_at &lt; #{to}
+      <if test="keywordId != null">AND o.id=#{keywordId}</if>
+    ORDER BY o.settled_at DESC, o.id DESC
+    LIMIT #{limit} OFFSET #{offset}
+  </select>
+  <select id="countReceipts" resultType="long">
+    SELECT COUNT(*) FROM shop_order o
+    WHERE o.status='COMPLETED' AND o.settled_at IS NOT NULL AND o.settled_by IS NOT NULL AND o.settled_amount=o.total_amount
+      AND o.settled_at &gt;= #{from} AND o.settled_at &lt; #{to}
+      <if test="keywordId != null">AND o.id=#{keywordId}</if>
+  </select>
+  <select id="receiptSummary" resultType="map">
+    SELECT
+      (SELECT COALESCE(SUM(o.settled_amount),0) FROM shop_order o WHERE o.status='COMPLETED' AND o.settled_at &gt;= #{from} AND o.settled_at &lt; #{to} AND o.settled_by IS NOT NULL AND o.settled_amount=o.total_amount) AS dayAmount,
+      (SELECT COUNT(*) FROM shop_order o WHERE o.status='COMPLETED' AND o.settled_at &gt;= #{from} AND o.settled_at &lt; #{to} AND o.settled_by IS NOT NULL AND o.settled_amount=o.total_amount) AS dayCount,
+      (SELECT COUNT(*) FROM shop_order o JOIN order_status_history h ON h.order_id=o.id AND h.to_status='COMPLETED' WHERE h.created_at &gt;= #{from} AND h.created_at &lt; #{to} AND (o.settled_at IS NULL OR o.settled_by IS NULL OR o.settled_amount IS NULL)) AS missingReceiptCount,
+      (SELECT COALESCE(SUM(o.settled_amount),0) FROM shop_order o WHERE o.status='COMPLETED' AND o.settled_at &gt;= #{from} AND o.settled_at &lt; #{to} AND o.settled_by IS NOT NULL AND o.settled_amount=o.total_amount <if test="keywordId != null">AND o.id=#{keywordId}</if>) AS matchedAmount,
+      (SELECT COUNT(*) FROM shop_order o WHERE o.status='COMPLETED' AND o.settled_at &gt;= #{from} AND o.settled_at &lt; #{to} AND o.settled_by IS NOT NULL AND o.settled_amount=o.total_amount <if test="keywordId != null">AND o.id=#{keywordId}</if>) AS matchedCount
+  </select>
+  <select id="listBuyerOrdersPage" resultMap="orderRow">
+    SELECT <include refid="orderBaseColumns"/>,
+      (SELECT COUNT(*) FROM order_item oi WHERE oi.order_id = o.id) AS item_count
+    FROM shop_order o JOIN app_user u ON u.id = o.buyer_id
+    WHERE o.buyer_id = #{buyerId}
+    ORDER BY o.created_at DESC, o.id DESC
+    LIMIT #{limit} OFFSET #{offset}
+  </select>
+  <select id="countBuyerOrders" resultType="long">
+    SELECT COUNT(*) FROM shop_order o WHERE o.buyer_id = #{buyerId}
+  </select>
+  <select id="listStaffOrdersPage" resultMap="orderRow">
+    SELECT <include refid="orderBaseColumns"/>,
+      (SELECT COUNT(*) FROM order_item oi WHERE oi.order_id = o.id) AS item_count
+    FROM shop_order o JOIN app_user u ON u.id = o.buyer_id
+    <where>
+      <if test="status != null">AND o.status = #{status}</if>
+      <if test="from != null">AND o.created_at &gt;= #{from}</if>
+      <if test="to != null">AND o.created_at &lt; #{to}</if>
+      <if test="keywordId != null">AND o.id = #{keywordId}</if>
+    </where>
+    ORDER BY o.created_at DESC, o.id DESC
+    LIMIT #{limit} OFFSET #{offset}
+  </select>
+  <select id="countStaffOrders" resultType="long">
+    SELECT COUNT(*) FROM shop_order o
+    <where>
+      <if test="status != null">AND o.status = #{status}</if>
+      <if test="from != null">AND o.created_at &gt;= #{from}</if>
+      <if test="to != null">AND o.created_at &lt; #{to}</if>
+      <if test="keywordId != null">AND o.id = #{keywordId}</if>
+    </where>
+  </select>
+  <select id="listStaffOrders" resultMap="orderRow">
+    SELECT <include refid="orderBaseColumns"/>,
+      (SELECT COUNT(*) FROM order_item oi WHERE oi.order_id = o.id) AS item_count
+    FROM shop_order o JOIN app_user u ON u.id = o.buyer_id
+    <where>
+      <if test="status != null">AND o.status = #{status}</if>
+      <if test="from != null">AND o.created_at &gt;= #{from}</if>
+      <if test="to != null">AND o.created_at &lt; #{to}</if>
+      <if test="keywordId != null">AND o.id = #{keywordId}</if>
+    </where>
+    ORDER BY o.created_at DESC, o.id DESC
+    LIMIT #{limit}
+  </select>
+</mapper>

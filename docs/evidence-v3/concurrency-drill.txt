@@ -1,0 +1,9 @@
+== v3 isolated concurrency / rollback drill ==
+api=http://127.0.0.1:58315/api/v1 port=5608 project=daily-shop-v3drill2
+last-unit race: http=[200, 409] stock3=0 orders_product3=1
+duplicate settle order=2: http=[200, 200] completed_history=1 status=COMPLETED (idempotent 200/200 or 200/409 both accepted only if exactly one completion history)
+settle-vs-cancel order=3: http=[200, 409] final=COMPLETED histories=1
+fault-injection rollback: http=500 during=((1, 0), (2, 9)) before={1: 1, 2: 10} after={1: 1, 2: 10} orders_unchanged=True
+[PASS] all four isolated concurrency/rollback drills completed
+note: this script wrote test rows only inside disposable isolated target; never run on daily/demo/v2full/final sample.
+written D:\高级数据库\高级数据库\大作业项目\evidence\v3-concurrency-drill.txt

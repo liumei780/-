@@ -1,0 +1,64 @@
+# 依赖与构建
+backend/target/
+frontend/node_modules/
+frontend/dist/
+tools/node_modules/
+
+# 运行时
+logs/
+.env
+daily-shop-source.zip
+
+# 大数据文件（保留 manifest/脚本，原始 CSV 与备份不入库）
+data/raw/*
+!data/raw/README.md
+data/prepared/*.csv
+evidence/recovery/*.sql
+evidence/recovery/mysql-bin.*
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# 本地环境配置与密钥（仅保留示例）
+.env.lab
+.env.fulltest
+.env.*.local
+!/.env.example
+!/.env.lab.example
+
+# Python / 工具临时产物
+__pycache__/
+*.pyc
+tools/bin/
+*.bak
+
+.env.demo
+.env.v2
+.env.v2full
+.env.pilot
+.env.pilot2
+.env.pilot3
+backups/
+
+.env.v2trial
+.env.v2final
+
+.env.v3final
+
+.env.v3sample
+
+.env.v3drill
+.env.v3drill2
+.env.pilot*
+evidence/v3-pitr/
+
+.env.v2trial*
+.env.v3*
+!/.env.demo.example
+
+tools/patch_*.py
+
+*.docx
+~$*

@@ -1,0 +1,33 @@
+== Replication lag drill 2026-12-09T04:09:27Z ==
+[1/5] stop replica SQL thread
+           Replica_IO_Running: Yes
+          Replica_SQL_Running: No
+        Seconds_Behind_Source: NULL
+    Replica_SQL_Running_State: 
+           Retrieved_Gtid_Set: 01b43887-f383-11f1-bd5b-d2f765621ea4:1-174
+            Executed_Gtid_Set: 01b43887-f383-11f1-bd5b-d2f765621ea4:1-174,
+[2/5] write marker on primary while apply thread paused
+primary replication_probe count = 2
+replica replication_probe count = table-missing (expected 0 or table-missing)
+[3/5] wait 5 seconds, re-check replica status (apply stopped, IO still running)
+           Replica_IO_Running: Yes
+          Replica_SQL_Running: No
+        Seconds_Behind_Source: NULL
+               Last_SQL_Error: 
+    Replica_SQL_Running_State: 
+     Last_SQL_Error_Timestamp: 
+           Retrieved_Gtid_Set: 01b43887-f383-11f1-bd5b-d2f765621ea4:1-176
+            Executed_Gtid_Set: 01b43887-f383-11f1-bd5b-d2f765621ea4:1-174,
+replica count before resume = table-missing
+[4/5] resume SQL thread and wait for catch-up
+replica count after resume = 2
+[5/5] final replica status
+           Replica_IO_Running: Yes
+          Replica_SQL_Running: Yes
+        Seconds_Behind_Source: 0
+               Last_SQL_Error: 
+    Replica_SQL_Running_State: Replica has read all relay log; waiting for more updates
+     Last_SQL_Error_Timestamp: 
+           Retrieved_Gtid_Set: 01b43887-f383-11f1-bd5b-d2f765621ea4:1-176
+            Executed_Gtid_Set: 01b43887-f383-11f1-bd5b-d2f765621ea4:1-176,
+PASS: 暂停/恢复 SQL 线程后从库追平，延迟演练完成

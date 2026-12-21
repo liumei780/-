@@ -1,0 +1,9 @@
+{
+  "name": "daily-shop-tools",
+  "private": true,
+  "version": "1.0.0",
+  "dependencies": {
+    "@mermaid-js/mermaid-cli": "^11.17.1",
+    "puppeteer-core": "25.19.0"
+  }
+}

@@ -1,0 +1,11 @@
+== Model tool-call protocol test ==
+backend :8081, MODEL_BASE_URL=http://127.0.0.1:9099/v1, model=mock-model
+note: mock OpenAI-compatible server validates model->tool->rows->answer chain; replace with real MODEL_* for defense
+question: 2017年12月1日真实样本加购多少次？
+engine: model
+tool: countByType
+filters: {"source": "TIANCHI", "from": "2017-11-30T16:00:00.000Z", "to": "2017-12-01T16:00:00.000Z", "type": "cart"}
+rows: [{"eventType": "cart", "count": 6202}]
+answer: 根据只读工具返回的 rows，统计结果为 6202。数据来自 behavior_query 工具。
+SQL baseline: 6202
+PASS: tool rows == SQL baseline, answer contains 6202

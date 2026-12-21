@@ -1,0 +1,11 @@
+via nginx login OK, role token obtained
+import start 200 {'batchId': '1', 'status': 'RUNNING', 'manifestId': 'tianchi-1m-20261208', 'reused': False}
+import final SUCCESS 1000000 None
+products [('S1', 1), ('S2', 10), ('S3', 0)]
+order {'id': '1', 'status': 'PENDING', 'total': '9.90'}
+deep route /staff/orders HTTP 200 html True
+health via nginx {'enabled': True, 'configured': True, 'available': True, 'usable': False, 'healthyFresh': True, 'lagSeconds': 11, 'lastError': None, 'checkedAt': '2026-12-16T06:00:15.055Z'}
+--- after down/up keep volumes ---
+order 1 after restart PENDING
+TIANCHI total after restart 1000000 readPath DB_REPLICA
+PASS full stack: login/import/order/deep route/restart persistence

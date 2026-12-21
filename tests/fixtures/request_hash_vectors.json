@@ -1,0 +1,44 @@
+{
+  "description": "Java OrderService.normalize and Python generators share this canonical cart-item/version hash vector",
+  "canonical": "sorted by numeric cartItemId; JSON [[\"id\",version],...]; SHA-256 lowercase hex",
+  "vectors": [
+    {
+      "items": [
+        [
+          "00042",
+          3
+        ],
+        [
+          "7",
+          0
+        ]
+      ],
+      "payload": "[[\"7\",0],[\"42\",3]]",
+      "sha256": "3fb83978a5bc55bfe34e9a1fc1d4b2906f5413ae4efa18a0eaa025211b945d38"
+    },
+    {
+      "items": [
+        [
+          "1",
+          0
+        ]
+      ],
+      "payload": "[[\"1\",0]]",
+      "sha256": "d3920b5b6f53ee48ee5b8f1ee4c15ece0feef00cd58f00e75e8acfb866fd4e99"
+    },
+    {
+      "items": [
+        [
+          "0010",
+          2
+        ],
+        [
+          "2",
+          1
+        ]
+      ],
+      "payload": "[[\"2\",1],[\"10\",2]]",
+      "sha256": "171373b164920389df0b97933db3c436160ec0a25390eadec65fcd87f70db218"
+    }
+  ]
+}

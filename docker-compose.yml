@@ -1,0 +1,209 @@
+services:
+  mysql-primary:
+    image: mysql:8.4.13
+    stop_grace_period: 60s
+    container_name: ${INSTANCE_PREFIX:-daily-shop}-mysql-primary
+    command:
+      - --server-id=1
+      - --log-bin=mysql-bin
+      - --binlog-format=ROW
+      - --gtid-mode=ON
+      - --enforce-gtid-consistency=ON
+      - --log-replica-updates=ON
+      - --local-infile=1
+      - --read-only=OFF
+      - --default-time-zone=+00:00
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --max-connections=300
+      - --innodb-buffer-pool-size=512M
+      - --max-allowed-packet=64M
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-CHANGE_ME_BEFORE_USE}
+      MYSQL_ROOT_HOST: "%"
+      TZ: UTC
+    ports:
+      - "127.0.0.1:${MYSQL_PRIMARY_PORT:-3308}:3306"
+    volumes:
+      - mysql-primary-data:/var/lib/mysql
+      - ./db/migrations/V001__schema.sql:/docker-entrypoint-initdb.d/V001__schema.sql:ro
+      - ./db/migrations/V002__demo_seed.sql:/docker-entrypoint-initdb.d/V002__demo_seed.sql:ro
+      - ./db/migrations/V003__grants.sql:/docker-entrypoint-initdb.d/V003__grants.sql:ro
+      - ./db/migrations/V004__cart_add_request.sql:/docker-entrypoint-initdb.d/V004__cart_add_request.sql:ro
+      - ./db/migrations/V005__product_media_snapshot.sql:/docker-entrypoint-initdb.d/V005__product_media_snapshot.sql:ro
+      - ./db/migrations/V006__catalog_48.sql:/docker-entrypoint-initdb.d/V006__catalog_48.sql:ro
+      - ./db/migrations/V007__order_settlement.sql:/docker-entrypoint-initdb.d/V007__order_settlement.sql:ro
+      - ./db/migrations/V008__catalog_25_active.sql:/docker-entrypoint-initdb.d/V008__catalog_25_active.sql:ro
+      - ./db/migrations/V009__local_history_batches.sql:/docker-entrypoint-initdb.d/V009__local_history_batches.sql:ro
+      - ./db/migrations/V010__legacy_map_and_assistant_reads.sql:/docker-entrypoint-initdb.d/V010__legacy_map_and_assistant_reads.sql:ro
+      - ./db/migrations/V011__receipt_and_paging_indexes.sql:/docker-entrypoint-initdb.d/V011__receipt_and_paging_indexes.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysql -h127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD -e 'SELECT 1' >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 30s
+    restart: unless-stopped
+
+  mysql-replica:
+    image: mysql:8.4.13
+    stop_grace_period: 60s
+    container_name: ${INSTANCE_PREFIX:-daily-shop}-mysql-replica
+    command:
+      - --server-id=2
+      - --relay-log=relay-bin
+      - --log-bin=mysql-bin
+      - --binlog-format=ROW
+      - --gtid-mode=ON
+      - --enforce-gtid-consistency=ON
+      - --read-only=ON
+      - --local-infile=1
+      - --default-time-zone=+00:00
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --max-connections=200
+      - --innodb-buffer-pool-size=256M
+      - --max-allowed-packet=64M
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-CHANGE_ME_BEFORE_USE}
+      MYSQL_ROOT_HOST: "%"
+      TZ: UTC
+    ports:
+      - "127.0.0.1:${MYSQL_REPLICA_PORT:-3309}:3306"
+    volumes:
+      - mysql-replica-data:/var/lib/mysql
+    depends_on:
+      mysql-primary:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "mysql -h127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD -e 'SELECT 1' >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 30s
+    restart: unless-stopped
+
+  # 时间点恢复演练专用隔离实例（不参与日常启动）
+  mysql-recovery:
+    image: mysql:8.4.13
+    stop_grace_period: 60s
+    container_name: ${INSTANCE_PREFIX:-daily-shop}-mysql-recovery
+    profiles: ["recovery"]
+    command:
+      - --server-id=99
+      - --log-bin=mysql-bin
+      - --binlog-format=ROW
+      - --local-infile=1
+      - --default-time-zone=+00:00
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --max-allowed-packet=64M
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-CHANGE_ME_BEFORE_USE}
+      MYSQL_ROOT_HOST: "%"
+      TZ: UTC
+    # Recovery is accessed only through docker exec, never a host port.
+    network_mode: none
+    volumes:
+      - mysql-recovery-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysql -h127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD -e 'SELECT 1' >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 30s
+    restart: unless-stopped
+
+  redis:
+    image: docker.m.daocloud.io/library/redis:7.4-alpine
+    container_name: ${INSTANCE_PREFIX:-daily-shop}-redis
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6380}:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  mysql-replica-init:
+    image: mysql:8.4.13
+    profiles: ["app"]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-CHANGE_ME_BEFORE_USE}
+      REPL_PASSWORD: ${REPL_PASSWORD:-CHANGE_ME_BEFORE_USE}
+      PRIMARY_HOST: mysql-primary
+      REPLICA_HOST: mysql-replica
+    volumes:
+      - ./ops/mysql/init-replication-container.sh:/init-replication.sh:ro
+    entrypoint: ["/bin/sh", "/init-replication.sh"]
+    depends_on:
+      mysql-primary:
+        condition: service_healthy
+      mysql-replica:
+        condition: service_healthy
+    restart: "no"
+
+  backend:
+    build:
+      context: ./backend
+    profiles: ["app"]
+    environment:
+      SERVER_PORT: 8080
+      INSTANCE_ID: ${INSTANCE_ID:-daily-shop}
+      DB_PRIMARY_HOST: mysql-primary
+      DB_REPLICA_HOST: mysql-replica
+      DB_ANALYTICS_HOST: mysql-replica
+      MYSQL_PRIMARY_PORT: 3306
+      MYSQL_REPLICA_PORT: 3306
+      DB_USER: ${DB_USER:-shop}
+      DB_PASSWORD: ${DB_PASSWORD:-CHANGE_ME_BEFORE_USE}
+      ANALYTICS_DB_USER: ${ANALYTICS_DB_USER:-analytics_ro}
+      ANALYTICS_DB_PASSWORD: ${ANALYTICS_DB_PASSWORD:-CHANGE_ME_BEFORE_USE}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      JWT_SECRET: ${JWT_SECRET:-daily-shop-demo-jwt-secret-key-change-in-production-2026}
+      CORS_ORIGINS: http://localhost:${APP_FRONTEND_PORT:-5173},http://127.0.0.1:${APP_FRONTEND_PORT:-5173}
+      REPLICA_ENABLED: "true"
+      MODEL_BASE_URL: ${MODEL_BASE_URL:-}
+      MODEL_NAME: ${MODEL_NAME:-}
+      MODEL_API_KEY: ${MODEL_API_KEY:-}
+    ports:
+      - "127.0.0.1:${APP_BACKEND_PORT:-8080}:8080"
+    depends_on:
+      mysql-replica-init:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://localhost:8080/api/v1/health >/dev/null || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 20s
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+    profiles: ["app"]
+    ports:
+      - "127.0.0.1:${APP_FRONTEND_PORT:-5173}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1/ >/dev/null || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  mysql-primary-data:
+  mysql-replica-data:
+  mysql-recovery-data:
+  redis-data:

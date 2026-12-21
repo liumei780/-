@@ -1,0 +1,5 @@
+quick add response lost then retry: requests= 2 distinct keys= 1
+lost_request OK qty= 1 cartSyncFailed= false
+lost_response OK qty= 2 cartSyncFailed= false
+slow OK qty= 2 cartSyncFailed= false
+read_error OK qty= undefined cartSyncFailed= true

@@ -1,0 +1,5 @@
+PASS simulated foreign-backend, compose up calls=0
+PASS simulated foreign-frontend, compose up calls=0
+PASS simulated compose-failed, compose up calls=1
+PASS simulated missing-init, compose up calls=1
+PASS simulated init-failed, compose up calls=1

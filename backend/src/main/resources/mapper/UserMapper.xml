@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.daily.shop.auth.UserMapper">
+  <resultMap id="userAccount" type="com.daily.shop.auth.UserAccount">
+    <id column="id" property="id"/>
+    <result column="login_name" property="loginName"/>
+    <result column="password_hash" property="passwordHash"/>
+    <result column="role_code" property="roleCode"/>
+    <result column="enabled" property="enabled"/>
+  </resultMap>
+
+  <sql id="userColumns">
+    u.id, u.login_name, u.password_hash, u.enabled, r.code AS role_code
+  </sql>
+
+  <select id="findByLoginName" resultMap="userAccount">
+    SELECT <include refid="userColumns"/>
+    FROM app_user u JOIN role r ON r.id = u.role_id
+    WHERE u.login_name = #{loginName}
+  </select>
+
+  <select id="findById" resultMap="userAccount">
+    SELECT <include refid="userColumns"/>
+    FROM app_user u JOIN role r ON r.id = u.role_id
+    WHERE u.id = #{id}
+  </select>
+</mapper>

@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.daily.shop.stock.StockMapper">
+  <resultMap id="stockRow" type="com.daily.shop.stock.StockRow">
+    <id column="product_id" property="productId"/>
+    <result column="sku" property="sku"/>
+    <result column="name" property="name"/>
+    <result column="category_name" property="categoryName"/>
+    <result column="price" property="price"/>
+    <result column="available" property="available"/>
+    <result column="active" property="active"/>
+    <result column="updated_at" property="updatedAt"/>
+    <result column="image_path" property="imagePath"/>
+    <result column="spec" property="spec"/>
+    <result column="unit" property="unit"/>
+  </resultMap>
+
+  <resultMap id="inventoryRow" type="com.daily.shop.order.InventoryRow">
+    <id column="product_id" property="productId"/>
+    <result column="available" property="available"/>
+  </resultMap>
+
+  <resultMap id="movementRow" type="com.daily.shop.stock.MovementRow">
+    <id column="id" property="id"/>
+    <result column="product_id" property="productId"/>
+    <result column="order_id" property="orderId"/>
+    <result column="actor_id" property="actorId"/>
+    <result column="actor_name" property="actorName"/>
+    <result column="kind" property="kind"/>
+    <result column="delta" property="delta"/>
+    <result column="balance_after" property="balanceAfter"/>
+    <result column="reason" property="reason"/>
+    <result column="op_key" property="opKey"/>
+    <result column="created_at" property="createdAt"/>
+  </resultMap>
+
+  <select id="listInventory" resultMap="stockRow">
+    SELECT p.id AS product_id, p.sku, p.name, c.name AS category_name, p.price,
+           i.available, p.active, i.updated_at, p.image_path, p.spec, p.unit
+    FROM product p
+    JOIN category c ON c.id = p.category_id
+    JOIN inventory i ON i.product_id = p.id
+    ORDER BY p.id
+  </select>
+
+  <select id="lockInventory" resultMap="inventoryRow">
+    SELECT product_id, available FROM inventory WHERE product_id = #{productId} FOR UPDATE
+  </select>
+
+  <update id="addInventory">
+    UPDATE inventory SET available = available + #{qty} WHERE product_id = #{productId}
+  </update>
+
+  <select id="findMovementByOpKey" resultMap="movementRow">
+    SELECT m.id, m.product_id, m.order_id, m.actor_id, u.login_name AS actor_name,
+           m.kind, m.delta, m.balance_after, m.reason, m.op_key, m.created_at
+    FROM stock_movement m JOIN app_user u ON u.id = m.actor_id
+    WHERE m.op_key = #{opKey}
+    LIMIT 1
+  </select>
+
+  <insert id="insertMovement">
+    INSERT INTO stock_movement
+      (product_id, order_id, actor_id, kind, delta, balance_after, reason, op_key, created_at)
+    VALUES
+      (#{productId}, NULL, #{actorId}, #{kind}, #{delta}, #{balanceAfter},
+       #{reason}, #{opKey}, #{createdAt})
+  </insert>
+
+  <select id="listMovements" resultMap="movementRow">
+    SELECT m.id, m.product_id, m.order_id, m.actor_id, u.login_name AS actor_name,
+           m.kind, m.delta, m.balance_after, m.reason, m.op_key, m.created_at
+    FROM stock_movement m JOIN app_user u ON u.id = m.actor_id
+    WHERE m.product_id = #{productId}
+    ORDER BY m.id DESC
+    LIMIT #{limit}
+  </select>
+</mapper>

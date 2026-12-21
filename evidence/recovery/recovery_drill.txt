@@ -1,0 +1,29 @@
+== Recovery drill 2026-12-09T04:52:17Z ==
+[1/6] full backup (single transaction, source-data=2)
+backup size: 142M
+backup position: mysql-bin.000003:369975026
+-- CHANGE REPLICATION SOURCE TO SOURCE_LOG_FILE='mysql-bin.000003', SOURCE_LOG_POS=369975026;
+TIANCHI baseline before drill: 1000000
+[2/6] post-backup changes: create recovery_probe and insert 3 rows
+before delete: 3|probe-1,probe-2,probe-3
+sample rows:
+id	probe_key	note	created_at
+1	probe-1	backup 后应保留	2026-12-09 04:52:21.345
+2	probe-2	待误删批次	2026-12-09 04:52:21.345
+3	probe-3	待误删批次	2026-12-09 04:52:21.345
+delete boundary: mysql-bin.000003:369976138
+[3/6] simulate mistaken delete: remove probe-2 and probe-3
+after mistaken delete: 1|probe-1
+[4/6] restore full backup into isolated instance
+recovery_probe exists after full restore (expected 0): 0
+TIANCHI rows after full restore: 1000000
+[5/6] copy binlogs and replay from backup position to just before delete
+replay files: /recovery/mysql-bin.000003
+replay.sql size: 4.0K
+[6/6] verify point-in-time recovery
+after PITR: 3|probe-1,probe-2,probe-3
+1	probe-1	backup 后应保留	2026-12-09 04:52:21.345
+2	probe-2	待误删批次	2026-12-09 04:52:21.345
+3	probe-3	待误删批次	2026-12-09 04:52:21.345
+TIANCHI rows after PITR: 1000000
+PASS: backup 后 3 行全部恢复，误删未生效，TIANCHI 基线行数一致

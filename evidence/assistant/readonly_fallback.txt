@@ -1,0 +1,9 @@
+== Analytics fallback with replica down ==
+expected: AssistantToolService falls back to primary analytics_ro (column-level SELECT), not shop
+replica stopped, health available=False
+assistant HTTP 200, engine=rule, tool=countByType, rows=[{'eventType': 'cart', 'count': 6202}], degraded=False
+primary analytics_ro count=1000000
+backend fallback log lines: 1
+2026-12-09T13:46:03.467+08:00  WARN 44212 --- [daily-shop] [io-8080-exec-10] c.d.shop.assistant.AssistantToolService  : analytics replica unavailable, fallback to primary analytics_ro: Failed to obtain JDBC Connection
+[PASS] 从库停止时助手改用主库 analytics_ro 只读账号，结果与基线一致
+replica restarted, available=True, lag=0

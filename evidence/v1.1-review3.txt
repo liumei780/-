@@ -1,0 +1,14 @@
+== Third review follow-up (2026-12-16) ==
+PASS:
+- check_guard.py 10/10 expected (A1)
+- check_cart.cjs (quickAdd key reuse + 4 cart modes)
+- mvn verify: unit 3/3 (ReplicaHealthPolicyTest, LocalReviewTest, PrimaryRetryReviewTest) + IT 4/4 (ApiAndOrderIT), BUILD SUCCESS (logs/mvn-verify-latest.log)
+- PrimaryRetry PROBE decisions=[PRIMARY] threadActualAfterThrow=null
+- Shell guard offline rejection: lab_reset.sh / lag_drill.sh / recovery_drill.sh with DAILY_SHOP_ENV=lab alone and DB_HOST=localhost -> exit 2 (evidence/v1.1-shell-guard.txt)
+- Full-stack corrected start.sh app .env.fulltest: healthy, login/order/1,000,000, down + keep-volume restart same order PENDING and 1,000,000 (evidence/lab/fullstack_startscript.txt)
+- start.ps1/stop.ps1 PowerShell syntax OK; start.ps1 explicit -EnvFile, --profile app, compose ps -q, init exit code, instanceId exact match; stop.ps1 structured PID/startTime/root ownership check
+- replication scripts: bash/container/ps1 strict dual-thread + lag 0-5 + required tables (cart_add_request) + health skip; syntax OK
+NOT EXECUTED:
+- K8s cluster (no context)
+- real model (modelConfigured=false)
+- C2 cross-3-binlog recovery; C1 IGNORE INDEX query-level comparison; assistant five-type baseline; actual CURRENT_USER proof; browser e2e beyond component simulation

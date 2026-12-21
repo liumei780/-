@@ -1,0 +1,8 @@
+== Model timeout / degradation test ==
+model timeout configured 2s, mock delay 5s
+elapsed=2.04s
+degraded=True
+error=MODEL_TIMEOUT
+answer=AI 助手暂时不可用，可继续使用常规统计页面（概览/明细）。
+overview independent status=200
+PASS: timeout returns degraded MODEL_TIMEOUT; normal stats still work

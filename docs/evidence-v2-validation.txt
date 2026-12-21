@@ -1,0 +1,88 @@
++-----------+--------+
+| status    | c      |
++-----------+--------+
+| CANCELLED | 100020 |
+| COMPLETED | 900056 |
+| PENDING   |      8 |
++-----------+--------+
++---------+---------+-------------+
+| orders  | ids     | amt         |
++---------+---------+-------------+
+| 1000084 | 1000084 | 40146076.30 |
++---------+---------+-------------+
++---------+
+| items   |
++---------+
+| 1400107 |
++---------+
++-----------+
+| histories |
++-----------+
+|   2000160 |
++-----------+
++------------+---------+
+| event_type | c       |
++------------+---------+
+| buy        | 1400107 |
+| cart       |  728327 |
+| fav        |   37012 |
+| pv         | 1062832 |
++------------+---------+
++---------------+---------+------+----------+
+| kind          | c       | neg  | no_batch |
++---------------+---------+------+----------+
+| INIT          |      47 |    0 |       47 |
+| RESTOCK       |   31014 |    0 |        0 |
+| ORDER_DEDUCT  | 1400107 |    0 |        0 |
+| CANCEL_RETURN |  140158 |    0 |        0 |
++---------------+---------+------+----------+
++-----------+
+| bad_jumps |
++-----------+
+|        21 |
++-----------+
++-----------------+
+| time_inversions |
++-----------------+
+|               0 |
++-----------------+
++------------------+
+| zero_order_users |
++------------------+
+|             1509 |
++------------------+
++------------------------------+
+| zero_order_users_with_events |
++------------------------------+
+|                         1500 |
++------------------------------+
++-------------------+
+| orders_before_reg |
++-------------------+
+|                 0 |
++-------------------+
++--------------------------+
+| completed_missing_settle |
++--------------------------+
+|                        0 |
++--------------------------+
++-----------------------+
+| cancelled_with_settle |
++-----------------------+
+|                     0 |
++-----------------------+
+
+--- 修正后复核（demonstration 批次双重补货修复后）---
+bad_jumps = 0
+inventory_mismatch = 0
+demo batch: COMPLETED=56, CANCELLED=20, PENDING=8 (84)
+history batch: 1,000,000 orders; seed_batch=1; 2021-12-13 .. 2026-12-13
+behavior_event: pv=1,062,832, cart=728,327, fav=37,012, buy=1,400,107 (not equal to buy)
+zero-order registered users with behavior events = 1,500; orders_before_reg=0
+restock rows without seed_batch_id (excluding historical INIT=47) = 0
+old daily id=24: buyer_id=1 COMPLETED settled_at=NULL settled_amount=NULL (unchanged)
+backup sha256=b34c56672d4e64b8034db70731558b6ba56f952e7d80837df47dcac5c0519588, restored events=1000011, id=24 preserved
+old demo SQL: 2026-12-01 抽纸 cart=33, all cart=515 (read-only)
+v2 assistant API 2026-12-01 抽纸 cart=23 equals SQL=23; filters include itemKey=1, from/to exact Beijing day; all cart=372
+v2 staff summary: todaySettled=263.9 pending=8 todayCancelled=4 todayCompleted=8 todayDate=2026-12-21
+v2 receipts page: totalCount=8 dayCount=8 dayAmount=263.9 page=0 limit=20

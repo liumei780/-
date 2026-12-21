@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.daily.shop.catalog.ProductMapper">
+  <resultMap id="productRow" type="com.daily.shop.catalog.ProductRow">
+    <id column="id" property="id"/>
+    <result column="sku" property="sku"/>
+    <result column="category_id" property="categoryId"/>
+    <result column="category_name" property="categoryName"/>
+    <result column="name" property="name"/>
+    <result column="price" property="price"/>
+    <result column="available" property="available"/>
+    <result column="active" property="active"/>
+    <result column="image_path" property="imagePath"/>
+    <result column="spec" property="spec"/>
+    <result column="unit" property="unit"/>
+  </resultMap>
+
+  <resultMap id="categoryRow" type="com.daily.shop.catalog.CategoryRow">
+    <id column="id" property="id"/>
+    <result column="code" property="code"/>
+    <result column="name" property="name"/>
+  </resultMap>
+
+  <select id="findActive" resultMap="productRow">
+    SELECT p.id, p.sku, p.category_id, c.name AS category_name, p.name,
+           p.price, i.available, p.active, p.image_path, p.spec, p.unit
+    FROM product p
+    JOIN category c ON c.id = p.category_id
+    JOIN inventory i ON i.product_id = p.id
+    WHERE p.active = 1
+    <if test="categoryId != null">AND p.category_id = #{categoryId}</if>
+    <if test="keyword != null">AND (p.name LIKE CONCAT('%', #{keyword}, '%') OR p.spec LIKE CONCAT('%', #{keyword}, '%'))</if>
+    <if test="inStock != null and inStock">AND i.available &gt; 0</if>
+    <choose>
+      <when test="sort == 'price_asc'">ORDER BY p.price ASC, p.id ASC</when>
+      <when test="sort == 'price_desc'">ORDER BY p.price DESC, p.id ASC</when>
+      <otherwise>ORDER BY p.category_id, p.id</otherwise>
+    </choose>
+  </select>
+
+  <select id="findActiveById" resultMap="productRow">
+    SELECT p.id, p.sku, p.category_id, c.name AS category_name, p.name,
+           p.price, i.available, p.active, p.image_path, p.spec, p.unit
+    FROM product p
+    JOIN category c ON c.id = p.category_id
+    JOIN inventory i ON i.product_id = p.id
+    WHERE p.id = #{id} AND p.active = 1
+  </select>
+
+  <select id="findCategories" resultMap="categoryRow">
+    SELECT id, code, name FROM category ORDER BY id
+  </select>
+
+  <insert id="recordView">
+    INSERT INTO behavior_event
+      (source, subject_key, item_key, category_key, event_type, event_at, batch_id, event_key)
+    VALUES
+      ('LIVE', #{subjectKey}, #{itemKey}, #{categoryKey}, 'pv', #{eventAt}, NULL, #{eventKey})
+    ON DUPLICATE KEY UPDATE id = id
+  </insert>
+</mapper>

@@ -1,0 +1,27 @@
+== LIVE behavior PITR drill ==
+requires a clean lab LIVE baseline
+before backup: TIANCHI=1000000, LIVE=0
+[1/7] full backup with source position
+backup size: 140.7 MB
+backup position: mysql-bin.000005:198
+-- CHANGE REPLICATION SOURCE TO SOURCE_LOG_FILE='mysql-bin.000005', SOURCE_LOG_POS=198;
+[2/7] create 3 LIVE pv events through API
+event 1 binlog=mysql-bin.000005
+event 2 binlog=mysql-bin.000006
+event 3 binlog=mysql-bin.000007
+LIVE after API writes: 3; keys=['PV:1:1:c035b014078d46998a5fe71e6acf8262', 'PV:1:1:73818cda60a044cdbf339be766e3e6ff', 'PV:1:1:19acca65759f414ab9155ff43ed3bb71']
+[3/7] record delete boundary and delete 2 LIVE events
+delete boundary: mysql-bin.000007:601
+after mistaken delete: LIVE count=1, remaining=['PV:1:1:19acca65759f414ab9155ff43ed3bb71']
+[4/7] restore full backup into isolated instance
+after full restore: LIVE=0 (expected 0), TIANCHI=1000000 (expected 1000000)
+[5/7] copy binlogs and replay from backup position to before delete
+replay files in order: ['mysql-bin.000005', 'mysql-bin.000006', 'mysql-bin.000007']
+replay.sql size: 4.7 KB
+[6/7] verify recovered LIVE events and TIANCHI baseline
+after PITR: LIVE count=3; keys=['PV:1:1:19acca65759f414ab9155ff43ed3bb71', 'PV:1:1:73818cda60a044cdbf339be766e3e6ff', 'PV:1:1:c035b014078d46998a5fe71e6acf8262']
+after PITR: TIANCHI=1000000
+[PASS] LIVE 3 条行为全部恢复，误删未生效，TIANCHI 1,000,000 未受影响
+[7/7] cleanup
+primary demo state reset; large backup/binlog removed; recovery instance stopped
+kept: recovery_live.txt, replay-live.sql

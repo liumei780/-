@@ -1,0 +1,3 @@
+before: order=53 status=PENDING total=9.90 TIANCHI=1000000
+after: order=53 status=PENDING total=9.90 TIANCHI=1000000
+PASS PowerShell stop/start, same MySQL server UUID and order

@@ -1,0 +1,10 @@
+normal ACCEPT
+flag only REFUSE 2
+daily port REFUSE 2
+wrong UUID REFUSE 2
+wrong label REFUSE 2
+wrong API id REFUSE 2
+unexpected DB_HOST REFUSE 2
+unknown Redis port REFUSE 2
+unknown replica port REFUSE 2
+recovery uses daily port REFUSE 2

@@ -1,0 +1,7 @@
+== Analytics fallback with replica down ==
+expected: AssistantToolService falls back to primary analytics_ro (column-level SELECT), not shop
+replica stopped, health available=False
+assistant HTTP 200, engine=rule, tool=countByType, rows=[{'eventType': 'cart', 'count': 6202}], degraded=False
+requestId=f0187cf5-5931-4aa5-9aa0-10de46c978a1 CURRENT_USER()=analytics_ro@% server_uuid=matched_lab_primary
+[PASS] same request, same connection, expected account and primary UUID
+replica restarted, available=True, lag=0

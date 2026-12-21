@@ -1,0 +1,11 @@
+== PITR on disposable daily-shop-v3drill2 ==
+backup bytes=40401
+N(before) marked=0 backup_pos=mysql-bin.000003:14358
+N+3 marked=3 keys=['PV:1:1:pitr-cb9b43a301-0', 'PV:1:1:pitr-cb9b43a301-1', 'PV:1:1:pitr-cb9b43a301-2']
+stop boundary=mysql-bin.000003:15525
+after deleting exactly 2 marked rows: N+1=1 remaining=['PV:1:1:pitr-cb9b43a301-2']
+isolated restore: marked N=0
+binlog interval=['mysql-bin.000003']
+replay bytes=3850
+after replay: N+3=3 keys_match=True keys=['PV:1:1:pitr-cb9b43a301-0', 'PV:1:1:pitr-cb9b43a301-1', 'PV:1:1:pitr-cb9b43a301-2']
+primary after recovery drill unchanged N+1=1
