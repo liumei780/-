@@ -1,0 +1,277 @@
+{
+  "mode": "simulated_model_replay",
+  "note": "本地模拟模型返回固定 tool_calls；仅验证模型路径白名单工具/参数/上下文链路，未调用真实模型，未产生付费调用。",
+  "checked": 4,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "sales_amount_ascending_ranking",
+      "ok": true,
+      "detail": {
+        "question": "销售额最低的三款商品是什么？",
+        "tool": "completedSales",
+        "filters": {
+          "source": "LIVE",
+          "from": "2026-11-21T16:00:00.000Z",
+          "to": "2026-12-21T16:00:00.000Z",
+          "type": null,
+          "sortBy": "salesAmount",
+          "sortDirection": "asc",
+          "dataReadPath": "DB_PRIMARY",
+          "topK": 3,
+          "toolScope": "completedSalesRanking"
+        },
+        "rows": [
+          {
+            "productId": "15",
+            "settledLines": 344,
+            "soldUnits": 367,
+            "salesAmount": 3633.3,
+            "buyEvents": 390,
+            "productName": "挂钩"
+          },
+          {
+            "productId": "24",
+            "settledLines": 324,
+            "soldUnits": 341,
+            "salesAmount": 5080.9,
+            "buyEvents": 360,
+            "productName": "指甲剪"
+          },
+          {
+            "productId": "29",
+            "settledLines": 271,
+            "soldUnits": 278,
+            "salesAmount": 6366.2,
+            "buyEvents": 294,
+            "productName": "隔热手套"
+          }
+        ],
+        "context": {
+          "from": "2026-11-21T16:00:00.000Z",
+          "to": "2026-12-21T16:00:00.000Z",
+          "explicitDate": false,
+          "type": "buy",
+          "metric": "salesAmount"
+        },
+        "engine": "model",
+        "degraded": false
+      }
+    },
+    {
+      "name": "distinct_people_count",
+      "ok": true,
+      "detail": {
+        "question": "有多少人加购了抽纸？",
+        "tool": "countByType",
+        "filters": {
+          "source": "LIVE",
+          "from": "2026-11-21T16:00:00.000Z",
+          "to": "2026-12-21T16:00:00.000Z",
+          "type": "cart",
+          "itemKey": "1",
+          "distinctSubject": true,
+          "dataReadPath": "DB_REPLICA"
+        },
+        "rows": [
+          {
+            "eventType": "cart",
+            "count": 1184,
+            "productName": "抽纸",
+            "unit": "人"
+          }
+        ],
+        "context": {
+          "from": "2026-11-21T16:00:00.000Z",
+          "to": "2026-12-21T16:00:00.000Z",
+          "type": "cart",
+          "explicitDate": false,
+          "productIds": [
+            1
+          ],
+          "productNames": {
+            "1": "抽纸"
+          },
+          "recentProductIds": [
+            1
+          ],
+          "metric": "people"
+        }
+      }
+    },
+    {
+      "name": "followup_sales_units_context",
+      "ok": true,
+      "detail": {
+        "first": {
+          "question": "抽纸实际卖出了多少件？",
+          "filters": {
+            "source": "LIVE",
+            "from": "2026-11-21T16:00:00.000Z",
+            "to": "2026-12-21T16:00:00.000Z",
+            "type": null,
+            "itemKey": "1",
+            "sortBy": "soldUnits",
+            "sortDirection": "desc",
+            "dataReadPath": "DB_PRIMARY",
+            "toolScope": "completedSales"
+          },
+          "rows": [
+            {
+              "productId": "1",
+              "settledLines": 1124,
+              "soldUnits": 1762,
+              "salesAmount": 17443.8,
+              "buyEvents": 1252,
+              "productName": "抽纸"
+            }
+          ],
+          "context": {
+            "from": "2026-11-21T16:00:00.000Z",
+            "to": "2026-12-21T16:00:00.000Z",
+            "explicitDate": false,
+            "productIds": [
+              1
+            ],
+            "productNames": {
+              "1": "抽纸"
+            },
+            "recentProductIds": [
+              1
+            ],
+            "type": "buy",
+            "metric": "salesUnits"
+          }
+        },
+        "followup": {
+          "question": "那洗衣液呢？",
+          "filters": {
+            "source": "LIVE",
+            "from": "2026-11-21T16:00:00.000Z",
+            "to": "2026-12-21T16:00:00.000Z",
+            "type": null,
+            "itemKey": "2",
+            "sortBy": "soldUnits",
+            "sortDirection": "desc",
+            "dataReadPath": "DB_PRIMARY",
+            "toolScope": "completedSales"
+          },
+          "rows": [
+            {
+              "productId": "2",
+              "settledLines": 969,
+              "soldUnits": 1453,
+              "salesAmount": 57974.7,
+              "buyEvents": 1081,
+              "productName": "洗衣液"
+            }
+          ],
+          "context": {
+            "from": "2026-11-21T16:00:00.000Z",
+            "to": "2026-12-21T16:00:00.000Z",
+            "explicitDate": false,
+            "productIds": [
+              2
+            ],
+            "productNames": {
+              "2": "洗衣液"
+            },
+            "recentProductIds": [
+              1,
+              2
+            ],
+            "type": "buy",
+            "metric": "salesUnits"
+          }
+        }
+      }
+    },
+    {
+      "name": "followup_sales_amount_context",
+      "ok": true,
+      "detail": {
+        "first": {
+          "question": "抽纸卖了多少钱？",
+          "filters": {
+            "source": "LIVE",
+            "from": "2026-11-21T16:00:00.000Z",
+            "to": "2026-12-21T16:00:00.000Z",
+            "type": null,
+            "itemKey": "1",
+            "sortBy": "salesAmount",
+            "sortDirection": "desc",
+            "dataReadPath": "DB_PRIMARY",
+            "toolScope": "completedSales"
+          },
+          "rows": [
+            {
+              "productId": "1",
+              "settledLines": 1124,
+              "soldUnits": 1762,
+              "salesAmount": 17443.8,
+              "buyEvents": 1252,
+              "productName": "抽纸"
+            }
+          ],
+          "context": {
+            "from": "2026-11-21T16:00:00.000Z",
+            "to": "2026-12-21T16:00:00.000Z",
+            "explicitDate": false,
+            "productIds": [
+              1
+            ],
+            "productNames": {
+              "1": "抽纸"
+            },
+            "recentProductIds": [
+              1
+            ],
+            "type": "buy",
+            "metric": "salesAmount"
+          }
+        },
+        "followup": {
+          "question": "那洗衣液呢？",
+          "filters": {
+            "source": "LIVE",
+            "from": "2026-11-21T16:00:00.000Z",
+            "to": "2026-12-21T16:00:00.000Z",
+            "type": null,
+            "itemKey": "2",
+            "sortBy": "salesAmount",
+            "sortDirection": "desc",
+            "dataReadPath": "DB_PRIMARY",
+            "toolScope": "completedSales"
+          },
+          "rows": [
+            {
+              "productId": "2",
+              "settledLines": 969,
+              "soldUnits": 1453,
+              "salesAmount": 57974.7,
+              "buyEvents": 1081,
+              "productName": "洗衣液"
+            }
+          ],
+          "context": {
+            "from": "2026-11-21T16:00:00.000Z",
+            "to": "2026-12-21T16:00:00.000Z",
+            "explicitDate": false,
+            "productIds": [
+              2
+            ],
+            "productNames": {
+              "2": "洗衣液"
+            },
+            "recentProductIds": [
+              1,
+              2
+            ],
+            "type": "buy",
+            "metric": "salesAmount"
+          }
+        }
+      }
+    }
+  ]
+}

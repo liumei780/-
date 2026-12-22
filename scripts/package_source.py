@@ -30,6 +30,7 @@ EXCLUDE_FILES = {
     ".env", "daily-shop-source.zip", "daily-shop-source.zip.sha256", ".daily-shop-package.tmp",
     "backend.pid", "frontend.pid", "scripts/sample_tianchi.py",
     "scripts/lab_reset.sh", "scripts/lab_reset.sql",
+    "docs/evidence-v6/package-summary.txt", "docs/evidence-v6/package-check.txt",
 }
 EXCLUDE_GLOBS = ("tools/patch_*.py", "*.docx", "~$*", "replay-*.sql")
 ALLOWED_LOG_FILES = {
@@ -38,6 +39,10 @@ ALLOWED_LOG_FILES = {
     "docs/evidence-v4/race-check.log",
     "docs/evidence-v4/cursor-ui-check.log",
     "docs/evidence-v4/integrated-browser.log",
+    "docs/evidence-v5/browser-check.log",
+    "docs/evidence-v6/browser-check.log",
+    "docs/evidence-v6/browser-v6.log",
+    "docs/evidence-v6/model-mock-wire.log",
 }
 REQUIRED_FILES = (
     ".env.example", ".env.lab.example", ".env.demo.example", ".env.v3.example",
@@ -51,6 +56,8 @@ REQUIRED_FILES = (
     "docs/evidence-v4/pitr-success.log", "docs/evidence-v4/pitr-failure.log",
     "docs/evidence-v4/race-check.log", "docs/evidence-v4/cursor-ui-check.log",
     "docs/evidence-v4/integrated-browser.log",
+    "docs/evidence-v5/browser-check.log", "docs/evidence-v6/browser-check.log",
+    "docs/evidence-v6/browser-v6.log", "docs/evidence-v6/model-mock-wire.log",
     "tests/check_guard.py", "tests/check_cart.cjs", "tests/fixtures/request_hash_vectors.json",
 )
 

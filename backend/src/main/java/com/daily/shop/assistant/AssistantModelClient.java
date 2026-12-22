@@ -223,18 +223,18 @@ public class AssistantModelClient {
 
     private ArrayNode toolDefinitions() {
         ArrayNode tools = objectMapper.createArrayNode();
-        tools.add(tool("countByType", "按本店行为类型统计次数；支持 type/itemKey/categoryKey/subjectKey/hour 过滤。",
+        tools.add(tool("countByType", "按本店行为类型统计次数；支持 type/itemKey/categoryKey/subjectKey/hour 过滤；问人数时设 distinctSubject=true。",
                 schema(property("type", "行为类型", "pv", "fav", "cart", "buy"),
-                        strProp("itemKey", "商品编号"), strProp("categoryKey", "分类编号"), strProp("subjectKey", "用户编号"), intProp("hour", 0, 23))));
+                        strProp("itemKey", "商品编号"), strProp("categoryKey", "分类编号"), strProp("subjectKey", "用户编号"), intProp("hour", 0, 23), boolProp("distinctSubject", "是否按顾客去重计数"))));
         tools.add(tool("trendByDay", "按北京时间自然日统计并补零；支持行为/商品/分类/用户/小时过滤。",
                 schema(property("type", "行为类型", "pv", "fav", "cart", "buy"),
                         strProp("itemKey", "商品编号"), strProp("categoryKey", "分类编号"), strProp("subjectKey", "用户编号"), intProp("hour", 0, 23))));
-        tools.add(tool("topCategories", "按次数降序返回热门类目；支持行为/商品/分类/用户/小时过滤与 topK。",
-                schema(property("type", "行为类型", "pv", "fav", "cart", "buy"), intProp("topK", 1, 20))));
-        tools.add(tool("topProducts", "按热门商品行为次数排行；购买类型表示下单商品行事件，并非实售件数。",
-                schema(property("type", "行为类型", "pv", "fav", "cart", "buy"), intProp("topK", 1, 20))));
-        tools.add(tool("completedSales", "按完成收款订单行统计实售件数/行数/金额，并单列下单购买行为条数；支持商品、分类、小时、topK/ranking 排行。",
-                schema(strProp("itemKey", "商品编号"), strProp("categoryKey", "分类编号"), intProp("hour", 0, 23), intProp("topK", 1, 20), boolProp("ranking", "是否按商品排行"))));
+        tools.add(tool("topCategories", "按次数返回热门类目；支持行为/商品/分类/用户/小时过滤、topK 与 sortDirection=desc/asc。",
+                schema(property("type", "行为类型", "pv", "fav", "cart", "buy"), intProp("topK", 1, 20), property("sortDirection", "排序方向", "desc", "asc"))));
+        tools.add(tool("topProducts", "按热门商品行为次数排行；支持 sortDirection=desc/asc；购买类型表示下单商品行事件，并非实售件数。",
+                schema(property("type", "行为类型", "pv", "fav", "cart", "buy"), intProp("topK", 1, 20), property("sortDirection", "排序方向", "desc", "asc"))));
+        tools.add(tool("completedSales", "按完成收款订单行统计实售件数/行数/金额；支持商品、分类、小时、topK/ranking 排行，sortBy=soldUnits/salesAmount，sortDirection=desc/asc。",
+                schema(strProp("itemKey", "商品编号"), strProp("categoryKey", "分类编号"), intProp("hour", 0, 23), intProp("topK", 1, 20), boolProp("ranking", "是否按商品排行"), property("sortBy", "排行指标", "soldUnits", "salesAmount"), property("sortDirection", "排序方向", "desc", "asc"))));
         tools.add(tool("purchasePeaks", "按北京时间 24 小时桶统计行为高峰并补零；支持行为/商品/分类/用户/小时过滤。",
                 schema(property("type", "行为类型", "pv", "fav", "cart", "buy"), strProp("itemKey", "商品编号"), strProp("categoryKey", "分类编号"), strProp("subjectKey", "用户编号"), intProp("hour", 0, 23))));
         return tools;

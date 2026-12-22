@@ -99,10 +99,14 @@ public class AssistantService {
             AssistantModelClient.ModelReply reply = modelClient.converse(question, src, modelContext);
             if (reply.error() != null) return degraded(reply.error(), reply.answer());
             if (reply.execution() != null) {
-                String answer = reply.answer() != null ? reply.answer() : templateAnswer(reply.execution());
-                return response(answer, reply.tool(), reply.execution().filters(),
-                        reply.execution().rows(), "model", false, null,
-                        reply.execution().sql(), reply.execution().params());
+                AssistantToolService.ToolExecution executed = enrichModelExecution(
+                        reply.execution(), activeForModel, productMapper.findCategories());
+                String answer = reply.answer() != null ? reply.answer() : templateAnswer(executed);
+                Map<String, Object> out = response(answer, reply.tool(), executed.filters(),
+                        executed.rows(), "model", false, null,
+                        executed.sql(), executed.params());
+                out.put("context", buildModelContext(question, reply.tool(), executed, modelContext, conversation));
+                return out;
             }
             if (reply.answer() != null) {
                 return response(reply.answer(), null, Map.of(), List.of(), "model", false, null, null, List.of());
@@ -249,6 +253,90 @@ public class AssistantService {
                 r.put("productName", names.get(String.valueOf(key)));
             }
         }
+    }
+
+    private AssistantToolService.ToolExecution enrichModelExecution(
+            AssistantToolService.ToolExecution ex, List<ProductRow> products,
+            List<com.daily.shop.catalog.CategoryRow> cats) {
+        Map<String, String> pnames = new LinkedHashMap<>();
+        for (ProductRow p : products) pnames.put(String.valueOf(p.getId()), p.getName());
+        Map<String, String> cnames = new LinkedHashMap<>();
+        for (com.daily.shop.catalog.CategoryRow c : cats) cnames.put(String.valueOf(c.getId()), c.getName());
+        List<Map<String, Object>> enriched = new ArrayList<>();
+        Map<String, Object> filters = ex.filters() == null ? Map.of() : ex.filters();
+        for (Map<String, Object> source : ex.rows()) {
+            Map<String, Object> row = new LinkedHashMap<>(source);
+            if ("completedSales".equals(ex.tool()) && row.get("productId") != null) {
+                String n = pnames.get(String.valueOf(row.get("productId")));
+                if (n != null) row.put("productName", n);
+            } else if ("topProducts".equals(ex.tool()) && row.get("itemKey") != null) {
+                String n = pnames.get(String.valueOf(row.get("itemKey")));
+                if (n != null) row.put("productName", n);
+            } else if ("countByType".equals(ex.tool())) {
+                if (filters.get("itemKey") != null) {
+                    String n = pnames.get(String.valueOf(filters.get("itemKey")));
+                    if (n != null) row.put("productName", n);
+                }
+                if (Boolean.TRUE.equals(filters.get("distinctSubject"))) row.put("unit", "人");
+            } else if ("topCategories".equals(ex.tool()) && row.get("categoryKey") != null) {
+                if (row.get("categoryName") == null) {
+                    String n = cnames.get(String.valueOf(row.get("categoryKey")));
+                    if (n != null) row.put("categoryName", n);
+                }
+            }
+            enriched.add(row);
+        }
+        return new AssistantToolService.ToolExecution(ex.tool(), ex.filters(), enriched, ex.sql(), ex.params());
+    }
+
+    private Map<String, Object> buildModelContext(String question, String tool,
+            AssistantToolService.ToolExecution execution, Map<String, Object> modelContext,
+            Map<String, Object> conversation) {
+        Map<String, Object> filters = execution.filters() == null ? Map.of() : execution.filters();
+        Map<String, Object> c = new LinkedHashMap<>();
+        Object from = filters.get("from") != null ? filters.get("from") : modelContext.get("from");
+        Object to = filters.get("to") != null ? filters.get("to") : modelContext.get("to");
+        if (from != null) c.put("from", from);
+        if (to != null) c.put("to", to);
+        if (filters.get("type") != null) c.put("type", filters.get("type"));
+        else if (modelContext.get("eventType") != null) c.put("type", modelContext.get("eventType"));
+        if (filters.get("categoryKey") != null) c.put("categoryKey", filters.get("categoryKey"));
+        if (filters.get("subjectKey") != null) c.put("subjectKey", filters.get("subjectKey"));
+        if (filters.get("hour") != null) c.put("hour", filters.get("hour"));
+        boolean explicitDate = question.contains("今天") || question.contains("昨天") || question.contains("前天") || question.contains("近7天") || question.contains("最近7天") || question.contains("近30天") || question.contains("最近30天") || question.matches(".*[0-9]{4}.*");
+        c.put("explicitDate", explicitDate);
+        List<ProductRow> matched = AssistantRuleEngine.findProductsInOrder(question, productMapper.findActive(null, null, null, null));
+        List<Integer> pids = new ArrayList<>();
+        Map<String, Object> pnames = new LinkedHashMap<>();
+        for (ProductRow p : matched) { pids.add(p.getId().intValue()); pnames.put(String.valueOf(p.getId()), p.getName()); }
+        if (pids.isEmpty() && modelContext.get("itemKey") != null) {
+            String ik = String.valueOf(modelContext.get("itemKey"));
+            for (ProductRow p : productMapper.findActive(null, null, null, null)) if (String.valueOf(p.getId()).equals(ik)) { pids.add(p.getId().intValue()); pnames.put(ik, p.getName()); }
+        }
+        if (pids.isEmpty() && filters.get("itemKey") != null) {
+            String ik = String.valueOf(filters.get("itemKey"));
+            for (ProductRow p : productMapper.findActive(null, null, null, null)) if (String.valueOf(p.getId()).equals(ik)) { pids.add(p.getId().intValue()); pnames.put(ik, p.getName()); }
+        }
+        if (!pids.isEmpty()) { c.put("productIds", pids); c.put("productNames", pnames); }
+        List<Integer> recent = new ArrayList<>();
+        Object prev = conversation == null ? null : (conversation.get("recentProductIds") != null ? conversation.get("recentProductIds") : conversation.get("productIds"));
+        if (prev instanceof List<?> list) for (Object o : list) { try { int id = Integer.parseInt(String.valueOf(o)); if (!recent.contains(id)) recent.add(id); } catch (Exception ignored) {} }
+        for (Integer id : pids) if (!recent.contains(id)) recent.add(id);
+        if (recent.size() > 2) recent = recent.subList(recent.size() - 2, recent.size());
+        if (!recent.isEmpty()) c.put("recentProductIds", recent);
+        String metric = "count";
+        if ("completedSales".equals(tool)) {
+            Object sb = filters.get("sortBy");
+            boolean amount = "salesAmount".equals(String.valueOf(sb)) || question.contains("销售额") || question.contains("多少钱") || question.contains("卖了多少钱") || question.contains("实收");
+            metric = amount ? "salesAmount" : "salesUnits";
+            c.put("type", "buy");
+        } else if ("countByType".equals(tool)) {
+            metric = Boolean.TRUE.equals(filters.get("distinctSubject")) ? "people" : "count";
+        } else if ("topProducts".equals(tool) || "topCategories".equals(tool)) metric = "ranking";
+        else if ("purchasePeaks".equals(tool)) metric = "peak";
+        else if ("trendByDay".equals(tool)) metric = "trend";
+        c.put("metric", metric);
+        return c;
     }
 
     private Map<String, Object> degraded(String code, String hint) {

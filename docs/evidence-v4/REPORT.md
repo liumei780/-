@@ -20,7 +20,7 @@
   - 专用演练项目校验（拒绝日常/demo/v2full/v3sample/v4final 等保留项目，要求项目名含 drill/pitr）；解析 env 文件校验项目/隔离标识/端口；校验 API instanceId、主库容器项目标签与端口、server_uuid、恢复卷必须不存在（全新卷）。
   - 写前预检 AIO 异步 IO 余量（`/proc/sys/fs/aio-nr` 与 max，门槛 256）、`daily-shop-binlog:1.0` 镜像与 `mysqlbinlog --version`。
   - 启动恢复实例后立即检查容器状态与健康；health 超时/重启/退出/查询失败均立刻失败退出并写日志，后续不再执行写标记/删除。
-  - 失败日志保留：`docs/evidence-v4/pitr-failure.log`（`--health-timeout 0`，项目 `daily-shop-v4drill-fail`，`writes_so_far=0, ZERO_WRITES_ASSERTION=True`，失败前后 behavior_event 均为 0）；另本轮真实路径错误失败日志保留 `docs/evidence-v3/pitr-path-failure.log`，未覆盖。
+  - 失败日志保留：`docs/evidence-v4/pitr-failure.log`（`--health-timeout 0`，项目 `daily-shop-v4drill-fail`，`writes_so_far=0, ZERO_WRITES_ASSERTION=True`，失败前后 behavior_event 均为 0）；另本轮真实路径错误失败日志保留在工作区历史证据（未入包），未覆盖。
   - 成功演练使用全新项目 `daily-shop-v4drill-replay` 与新恢复卷：`docs/evidence-v4/pitr-success.log`：AIO headroom 4850、工具版本、全备坐标 `mysql-bin.000003:198`、标记 `0→3→1`、独立恢复 `0→重放3`、全部事件键匹配、主库仍为 1（仅 3 条标记子集，不代表恢复百万订单）。
 - 修改：`scripts/drill_replication_v3.py`：专用项目校验、API/容器/端口/实例核验；暂停前断言线程 Yes；`STOP` 与 `START` 放入同一 `try/finally`；恢复后断言线程 Yes、延迟 0、标记事件已在从库追平；随后断言概览与助手均恢复读从。证据 `docs/evidence-v4/replication-drill.txt`（`STOP assertion: Replica_SQL_Running=No`；故障期间 `originDb=PRIMARY`、助手 `degraded=false, dataReadPath=DB_PRIMARY`；finally START；追平后助手 `DB_REPLICA`）。
 
@@ -30,7 +30,7 @@
   - 未知商品校验统一覆盖 countByType/completedSales/topProducts/trendByDay/purchasePeaks；指定咖啡的高峰/趋势/排行均返回“本店未找到商品咖啡”，`rows=[]`，不查询全店；规则证据 `docs/evidence-v4/assistant-rules.json`。
   - 分类并列第一取全部并列项并显示中文名：`清洁用品（10 次）、个人护理（10 次）并列第一`，同时列出全部类目中文名；后端 rows 增加 `categoryName`，前端不再显示类目编号。
   - 无数据高峰明确“没有购买记录，无法计算高峰时段”；并列高峰输出全部时段。
-  - 模型回复回放（使用 `docs/evidence-v3/model-real-latest.json` 首条含 UTC 的有效回答 + 当日真实规则行，浏览器拦截请求）：页面不再出现“暂时无法回答/失败”与有效结果同时出现；显示结构化中文摘要：“热门分类：清洁用品、个人护理并列第一，各 10 次…”，行显示 `清洁用品 10 次` 等中文；截图 `docs/evidence-v4/model-replay.png`，机器记录 `replay-check.json`、日志 `docs/evidence-v3/replay.log`（历史记录保留）。
+  - 模型回复回放（使用 `docs/evidence-v3/model-real-latest.json` 首条含 UTC 的有效回答 + 当日真实规则行，浏览器拦截请求）：页面不再出现“暂时无法回答/失败”与有效结果同时出现；显示结构化中文摘要：“热门分类：清洁用品、个人护理并列第一，各 10 次…”，行显示 `清洁用品 10 次` 等中文；截图 `docs/evidence-v4/model-replay.png`，机器记录 `replay-check.json`、历史回放日志保留在工作区（未入包）。
   - 真实模型调用证据仍为 `docs/evidence-v3/model-real.md`（临时 `daily-shop-v4smoke2` 配置真实 DeepSeek 调用，`engine=model, degraded=false`，密钥未进入源码/包；本轮未重新付费调用）；本地预校验/回放不计为新模型调用。
 
 ## 4. 工作台游标末页、前端游标、后台菜单 —— 通过

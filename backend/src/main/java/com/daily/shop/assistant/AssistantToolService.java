@@ -72,6 +72,15 @@ public class AssistantToolService {
         } else { categoryKey = null; }
         String subjectKey = stringArg(args, "subjectKey");
         boolean distinctSubject = Boolean.TRUE.equals(args.get("distinctSubject"));
+        String sortBy = stringArg(args, "sortBy");
+        if (sortBy != null && !sortBy.isBlank() && !Set.of("salesAmount", "soldUnits").contains(sortBy)) {
+            throw ApiException.badRequest("INVALID_SORT_BY", "sortBy 仅支持 salesAmount/soldUnits");
+        }
+        String sortDirection = stringArg(args, "sortDirection");
+        if (sortDirection != null && !sortDirection.isBlank() && !Set.of("asc", "desc").contains(sortDirection)) {
+            throw ApiException.badRequest("INVALID_SORT_DIRECTION", "sortDirection 仅支持 asc/desc");
+        }
+        String sortDir = "asc".equals(sortDirection) ? "ASC" : "DESC";
         Integer hour = null;
         if (args.get("hour") != null && !String.valueOf(args.get("hour")).isBlank()) {
             try { hour = Integer.parseInt(String.valueOf(args.get("hour"))); }
@@ -102,6 +111,8 @@ public class AssistantToolService {
         if (subjectKey != null && !subjectKey.isBlank()) filters.put("subjectKey", subjectKey);
         if (hour != null) filters.put("hour", hour);
         if (distinctSubject) filters.put("distinctSubject", true);
+        if (sortBy != null && !sortBy.isBlank()) filters.put("sortBy", sortBy);
+        if (sortDirection != null && !sortDirection.isBlank()) filters.put("sortDirection", sortDirection);
         if ("topCategories".equals(tool) || "topProducts".equals(tool)) {
             filters.put("topK", topK);
         }
@@ -111,9 +122,9 @@ public class AssistantToolService {
         return switch (tool) {
             case "countByType" -> countByType(source, from, to, type, itemKey, distinctSubject, filters);
             case "trendByDay" -> trendByDay(source, from, to, type, itemKey, filters);
-            case "topCategories" -> topCategories(source, from, to, type, itemKey, topK, filters);
-            case "topProducts" -> topProducts(source, from, to, type, itemKey, topK, filters);
-            case "completedSales" -> completedSales(from, to, itemKey, topK, Boolean.TRUE.equals(args.get("ranking")), filters);
+            case "topCategories" -> topCategories(source, from, to, type, itemKey, topK, sortDir, filters);
+            case "topProducts" -> topProducts(source, from, to, type, itemKey, topK, sortDir, filters);
+            case "completedSales" -> completedSales(from, to, itemKey, topK, Boolean.TRUE.equals(args.get("ranking")), sortBy == null ? "soldUnits" : sortBy, sortDir, filters);
             case "purchasePeaks" -> purchasePeaks(source, from, to, type, itemKey, filters);
             default -> throw ApiException.badRequest("INVALID_TOOL", "不支持的工具");
         };
@@ -192,7 +203,7 @@ public class AssistantToolService {
     }
 
     private ToolExecution topCategories(String source, LocalDateTime from, LocalDateTime to,
-                                        String type, String itemKey, int topK, Map<String, Object> filters) {
+                                        String type, String itemKey, int topK, String sortDir, Map<String, Object> filters) {
         StringBuilder sql = new StringBuilder(
                 "SELECT category_key, (SELECT c.name FROM category c WHERE c.id = CAST(behavior_event.category_key AS UNSIGNED)) AS category_name, COUNT(*) AS cnt FROM behavior_event "
                 + "WHERE source = ? AND event_at >= ? AND event_at < ? "
@@ -206,7 +217,7 @@ public class AssistantToolService {
             sql.append("AND item_key = ? ");
             params.add(itemKey);
         }
-        sql.append("GROUP BY category_key ORDER BY cnt DESC, category_key ASC LIMIT ?");
+        sql.append("GROUP BY category_key ORDER BY cnt " + sortDir + ", category_key ASC LIMIT ?");
         params.add(topK);
         List<Map<String, Object>> raw = query(sql.toString(), params.toArray());
         List<Map<String, Object>> rows = raw.stream().map(r -> {
@@ -220,7 +231,7 @@ public class AssistantToolService {
     }
 
     private ToolExecution topProducts(String source, LocalDateTime from, LocalDateTime to,
-                                      String type, String itemKey, int topK, Map<String, Object> filters) {
+                                      String type, String itemKey, int topK, String sortDir, Map<String, Object> filters) {
         StringBuilder sql = new StringBuilder(
                 "SELECT item_key, COUNT(*) AS cnt FROM behavior_event "
                         + "WHERE source = ? AND event_at >= ? AND event_at < ? AND item_key IS NOT NULL ");
@@ -228,7 +239,7 @@ public class AssistantToolService {
         if (type != null) { sql.append("AND event_type = ? "); params.add(type); }
         if (itemKey != null) { sql.append("AND item_key = ? "); params.add(itemKey); }
         appendBehaviorFilters(sql, params, filters);
-        sql.append("GROUP BY item_key ORDER BY cnt DESC, item_key ASC LIMIT ?");
+        sql.append("GROUP BY item_key ORDER BY cnt " + sortDir + ", item_key ASC LIMIT ?");
         params.add(topK);
         List<Map<String, Object>> raw = query(sql.toString(), params.toArray());
         List<Map<String, Object>> rows = new ArrayList<>();
@@ -243,7 +254,7 @@ public class AssistantToolService {
     }
 
     private ToolExecution completedSales(LocalDateTime from, LocalDateTime to, String itemKey, int topK,
-                                         boolean ranking, Map<String, Object> filters) {
+                                         boolean ranking, String sortBy, String sortDir, Map<String, Object> filters) {
         if (filters.get("subjectKey") != null) {
             throw ApiException.badRequest("UNSUPPORTED_FILTER", "完成销量暂不支持按顾客筛选，请先清除用户筛选");
         }
@@ -259,7 +270,8 @@ public class AssistantToolService {
         if (itemKey != null) { sql.append("AND i.product_id = ? "); params.add(Long.parseLong(itemKey)); }
         if (filters.get("categoryKey") != null) { sql.append("AND p.category_id = ? "); params.add(Long.parseLong(String.valueOf(filters.get("categoryKey")))); }
         if (filters.get("hour") != null) { sql.append("AND HOUR(DATE_ADD(o.settled_at, INTERVAL 8 HOUR)) = ? "); params.add(filters.get("hour")); }
-        sql.append("GROUP BY i.product_id ORDER BY sold_units DESC, i.product_id ASC ");
+        sql.append("GROUP BY i.product_id ORDER BY ")
+                .append("salesAmount".equals(sortBy) ? "sales_amount " + sortDir + ", i.product_id ASC " : "sold_units " + sortDir + ", i.product_id ASC ");
         String behaviorSql = "SELECT item_key, COUNT(*) AS cnt FROM behavior_event WHERE source = 'LIVE' "
                 + "AND event_type = 'buy' AND event_at >= ? AND event_at < ?"
                 + (itemKey != null ? " AND item_key = ?" : "")

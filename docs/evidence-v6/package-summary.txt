@@ -1,0 +1,20 @@
+{
+  "file": "daily-shop-source.zip",
+  "bytes": 7474354,
+  "files": 471,
+  "sha256": "90891e698f5d7091c42accbbbf6c3f742f90384a4807459a31cc19874dec89a1",
+  "missing_refs": [],
+  "whitelisted_logs": [
+    "docs/evidence-v4/cursor-ui-check.log",
+    "docs/evidence-v4/integrated-browser.log",
+    "docs/evidence-v4/pitr-failure.log",
+    "docs/evidence-v4/pitr-success.log",
+    "docs/evidence-v4/race-check.log",
+    "docs/evidence-v5/browser-check.log",
+    "docs/evidence-v6/browser-check.log",
+    "docs/evidence-v6/browser-v6.log",
+    "docs/evidence-v6/model-mock-wire.log"
+  ],
+  "self_files_included": [],
+  "log_secret_check_failed": []
+}

@@ -13,7 +13,7 @@ try{
  p.on('request',r=>{if(r.url().includes('/api/v1/staff/orders?')) reqs.push(r.url().replace(BASE,''))})
  p.on('pageerror',e=>errs.push(e.message))
  const ops=await login('ops'); await p.goto(BASE+'/login',{waitUntil:'networkidle0'}); await p.evaluate(a=>localStorage.setItem('daily-shop-auth',JSON.stringify(a)),ops)
- await p.goto(BASE+'/ops',{waitUntil:'networkidle0'}); await sleep(800)
+ await p.goto(BASE+'/ops?fromDate=2026-11-22&toDate=2026-12-21',{waitUntil:'networkidle0'}); await sleep(900)
  await p.click('.assistant-fab'); await sleep(300)
  const initial=await p.evaluate(()=>({tabs:[...document.querySelectorAll('.suggest-tabs button')].map(e=>e.innerText), questions:[...document.querySelectorAll('.suggest')].map(e=>e.innerText)}))
  const firstQ=await p.evaluate(()=>[...document.querySelectorAll('.suggest')][0]?.innerText)

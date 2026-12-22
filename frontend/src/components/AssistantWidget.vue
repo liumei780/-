@@ -7,7 +7,7 @@
       <section v-if="open" class="assistant-panel">
         <header class="panel-head">
           <div><b>数据AI助手</b><div class="muted small">当前：本店数据 · {{ rangeText }}</div></div>
-          <el-button text circle title="收起" @click="open = false; clearConversation()"><el-icon><Close /></el-icon></el-button>
+          <el-button text circle title="收起" @click="open = false; clearConversation(true)"><el-icon><Close /></el-icon></el-button>
         </header>
         <div class="panel-body">
           <div v-if="!messages.length" class="welcome">
@@ -61,10 +61,10 @@ const groupNames = ['看商品', '看排行', '看高峰', '看销售']
 const activeGroup = ref('看商品')
 const groupOffset = ref(0)
 const groupQuestions = {
-  看商品: ['抽纸被加入购物车多少次？', '有多少人加购了抽纸？', '抽纸被浏览了多少次？', '抽纸被收藏了多少次？', '那洗衣液呢？'],
+  看商品: ['抽纸被加入购物车多少次？', '有多少人加购了抽纸？', '抽纸被浏览了多少次？', '抽纸被收藏了多少次？', '洗衣液被加入购物车多少次？'],
   看排行: ['加购最多的前三款是什么？', '全店哪天加购最多？', '购买最多的三个商品是什么？', '哪个分类购买最多？', '全店加购多少次？'],
-  看高峰: ['抽纸几点加购最多？', '今天购买高峰在哪个时段？', '近7天购买高峰在哪个时段？', '抽纸哪天加购最多？', '两款趋势如何？'],
-  看销售: ['抽纸实际卖出了多少件？', '抽纸卖了多少钱？', '抽纸下单购买几次？', '2026年12月1日全店实际卖出多少件？', '抽纸和洗衣液，谁加购得更多？']
+  看高峰: ['抽纸几点加购最多？', '今天购买高峰在哪个时段？', '近7天购买高峰在哪个时段？', '抽纸哪天加购最多？', '抽纸每天加购趋势如何？'],
+  看销售: ['抽纸实际卖出了多少件？', '抽纸卖了多少钱？', '抽纸下单购买几次？', '2026年12月1日全店实际卖出多少件？', '销售额最高的前三款商品是什么？']
 }
 const visibleSuggestions = computed(() => {
   const list = groupQuestions[activeGroup.value] || []
@@ -74,16 +74,23 @@ const visibleSuggestions = computed(() => {
 function selectGroup(g) { activeGroup.value = g; groupOffset.value = 0 }
 function shuffleSuggestions() { groupOffset.value += 3 }
 
-function clearConversation() { conversation.value = null }
-// page filters changed -> old conversation target/date could conflict; clear to avoid wrong inheritance
-watch(() => [props.contextFrom, props.contextTo, props.eventType, props.itemKey, props.categoryKey, props.subjectKey, props.hour], clearConversation)
-onBeforeUnmount(clearConversation)
+let requestSeq = 0
+function clearConversation(clearMessages = false) {
+  requestSeq++
+  conversation.value = null
+  loading.value = false
+  if (clearMessages) messages.value = []
+}
+// page filters changed -> invalidate in-flight replies and clear old context/followups to avoid stale inheritance
+watch(() => [props.contextFrom, props.contextTo, props.eventType, props.itemKey, props.categoryKey, props.subjectKey, props.hour], () => clearConversation(true))
+onBeforeUnmount(() => clearConversation(true))
 
 async function ask(q) {
   const text = (q || '').trim()
   if (!text || loading.value) return
   question.value = ''
   messages.value.push({ role: 'user', text })
+  const mySeq = ++requestSeq
   loading.value = true
   const hasExplicitDate = /(今天|昨天|前天|近7天|最近7天|近30天|最近30天|近一个月|最近一个月|\d{4}\s*年|\d{4}-\d{1,2}-\d{1,2}|\d{1,2}\s*月\s*\d{1,2}\s*日)/.test(text)
   try {
@@ -98,6 +105,7 @@ async function ask(q) {
       hour: props.hour !== null && props.hour !== undefined && props.hour !== '' ? Number(props.hour) : undefined,
       context: conversation.value || undefined
     })
+    if (mySeq !== requestSeq) return
     const d = res.data || {}
     const rows = Array.isArray(d.rows) ? d.rows : []
     const clean = s => String(s || '').replace(/\s*\((?:pv|fav|cart|buy)\)/gi, '').replace(/TIANCHI/g, '本店行为').replace(/LIVE/g, '本店行为').replace(/UTC/g, '协调世界时')
@@ -112,8 +120,8 @@ async function ask(q) {
     const meta = `数据来源：${sourceLabel('LIVE')} · 查询结果来自实时数据库`
     messages.value.push({ role: 'assistant', text: answer, rows, filters: d.filters || {}, tool: d.tool, followups, showRows: false, meta })
   } catch (e) {
-    messages.value.push({ role: 'assistant', text: '暂时无法获取结果，可稍后重试', rows: [], meta: '' })
-  } finally { loading.value = false }
+    if (mySeq === requestSeq) messages.value.push({ role: 'assistant', text: '暂时无法获取结果，可稍后重试', rows: [], meta: '' })
+  } finally { if (mySeq === requestSeq) loading.value = false }
 }
 
 function buildFollowups(d, rows, q) {
