@@ -38,10 +38,6 @@ spec:
                 name: app-secret
           ports:
             - containerPort: 8080
-          volumeMounts:
-            - name: samples
-              mountPath: /data/prepared
-              readOnly: true
           readinessProbe:
             httpGet:
               path: /api/v1/health
@@ -54,8 +50,3 @@ spec:
               port: 8080
             initialDelaySeconds: 40
             periodSeconds: 20
-      volumes:
-        - name: samples
-          persistentVolumeClaim:
-            claimName: samples-pvc
-            readOnly: true

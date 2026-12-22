@@ -1,0 +1,82 @@
+SQL case=no_filter offset=500000 rows=20 identical=True old_median_ms=1785.13 candidate_median_ms=71.21 first=1500085 last=1500066
+EXPLAIN old no_filter:
+-> Limit/Offset: 20/500000 row(s)  (cost=447991 rows=20) (actual time=1933..1933 rows=20 loops=1)
+    -> Nested loop inner join  (cost=447991 rows=987502) (actual time=1104..1915 rows=500020 loops=1)
+        -> Sort: o.created_at DESC, o.id DESC  (cost=102365 rows=987502) (actual time=1103..1168 rows=500020 loops=1)
+            -> Filter: (o.buyer_id is not null)  (cost=102365 rows=987502) (actual time=2.33..568 rows=1e+6 loops=1)
+                -> Table scan on o  (cost=102365 rows=987502) (actual time=2.33..495 rows=1e+6 loops=1)
+        -> Single-row index lookup on u using PRIMARY (id=o.buyer_id)  (cost=0.25 rows=1) (actual time=0.00132..0.00134 rows=1 loops=500020)
+-> Select #2 (subquery in projection; dependent)
+    -> Aggregate: count(0)  (cost=1.31 rows=1) (actual time=0.198..0.198 rows=1 loops=20)
+        -> Covering index lookup on oi using uk_order_item (order_id=o.id)  (cost=1.16 rows=1.54) (actual time=0.197..0.198 rows=1.4 loops=20)
+
+EXPLAIN candidate no_filter:
+-> Nested loop inner join  (cost=281742 rows=20) (actual time=189..189 rows=20 loops=1)
+    -> Nested loop inner join  (cost=156735 rows=20) (actual time=189..189 rows=20 loops=1)
+        -> Sort: pid.created_at DESC, pid.id DESC  (cost=26922..26922 rows=20) (actual time=188..188 rows=20 loops=1)
+            -> Table scan on pid  (cost=26909..26911 rows=20) (actual time=188..188 rows=20 loops=1)
+                -> Materialize  (cost=26908..26908 rows=20) (actual time=188..188 rows=20 loops=1)
+                    -> Limit/Offset: 20/500000 row(s)  (cost=26906 rows=20) (actual time=188..188 rows=20 loops=1)
+                        -> Covering index scan on o using idx_order_created_id (reverse)  (cost=26906 rows=500020) (actual time=1.23..173 rows=500020 loops=1)
+        -> Filter: (o.buyer_id is not null)  (cost=0.26 rows=1) (actual time=0.00977..0.00986 rows=1 loops=20)
+            -> Single-row index lookup on o using PRIMARY (id=pid.id)  (cost=0.26 rows=1) (actual time=0.00959..0.00962 rows=1 loops=20)
+    -> Single-row index lookup on u using PRIMARY (id=o.buyer_id)  (cost=0.25 rows=1) (actual time=0.00279..0.00282 rows=1 loops=20)
+-> Select #2 (subquery in projection; dependent)
+    -> Aggregate: count(0)  (cost=1.31 rows=1) (actual time=0.00273..0.00276 rows=1 loops=20)
+        -> Covering index lookup on oi using uk_order_item (order_id=o.id)  (cost=1.16 rows=1.54) (actual time=0.00204..0.0024 rows=1.4 loops=20)
+
+SQL case=status_completed offset=400000 rows=20 identical=True old_median_ms=990.7 candidate_median_ms=78.8 first=1555539 last=1555520
+EXPLAIN old status_completed:
+-> Limit/Offset: 20/400000 row(s)  (cost=234917 rows=20) (actual time=1094..1094 rows=20 loops=1)
+    -> Nested loop inner join  (cost=234917 rows=493751) (actual time=0.333..1081 rows=400020 loops=1)
+        -> Filter: (o.buyer_id is not null)  (cost=62104 rows=493751) (actual time=0.326..576 rows=400020 loops=1)
+            -> Index lookup on o using idx_order_status_created (status='COMPLETED') (reverse)  (cost=62104 rows=493751) (actual time=0.316..549 rows=400020 loops=1)
+        -> Single-row index lookup on u using PRIMARY (id=o.buyer_id)  (cost=0.25 rows=1) (actual time=0.00109..0.00112 rows=1 loops=400020)
+-> Select #2 (subquery in projection; dependent)
+    -> Aggregate: count(0)  (cost=1.31 rows=1) (actual time=0.00252..0.00256 rows=1 loops=20)
+        -> Covering index lookup on oi using uk_order_item (order_id=o.id)  (cost=1.15 rows=1.54) (actual time=0.00189..0.0022 rows=1.45 loops=20)
+
+EXPLAIN candidate status_completed:
+-> Nested loop inner join  (cost=293520 rows=20) (actual time=101..101 rows=20 loops=1)
+    -> Nested loop inner join  (cost=193513 rows=20) (actual time=101..101 rows=20 loops=1)
+        -> Sort: pid.created_at DESC, pid.id DESC  (cost=53004..53004 rows=20) (actual time=101..101 rows=20 loops=1)
+            -> Table scan on pid  (cost=52991..52994 rows=20) (actual time=101..101 rows=20 loops=1)
+                -> Materialize  (cost=52991..52991 rows=20) (actual time=101..101 rows=20 loops=1)
+                    -> Limit/Offset: 20/400000 row(s)  (cost=52989 rows=20) (actual time=101..101 rows=20 loops=1)
+                        -> Covering index lookup on o using idx_order_status_created (status='COMPLETED') (reverse)  (cost=52989 rows=493751) (actual time=0.0508..87.4 rows=400020 loops=1)
+        -> Filter: (o.buyer_id is not null)  (cost=0.351 rows=1) (actual time=0.00245..0.00254 rows=1 loops=20)
+            -> Single-row index lookup on o using PRIMARY (id=pid.id)  (cost=0.351 rows=1) (actual time=0.00225..0.00227 rows=1 loops=20)
+    -> Single-row index lookup on u using PRIMARY (id=o.buyer_id)  (cost=0.25 rows=1) (actual time=0.0025..0.00253 rows=1 loops=20)
+-> Select #2 (subquery in projection; dependent)
+    -> Aggregate: count(0)  (cost=1.31 rows=1) (actual time=0.00248..0.00251 rows=1 loops=20)
+        -> Covering index lookup on oi using uk_order_item (order_id=o.id)  (cost=1.15 rows=1.54) (actual time=0.00185..0.00217 rows=1.45 loops=20)
+
+SQL case=recent_created offset=1000 rows=20 identical=True old_median_ms=5.39 candidate_median_ms=2.48 first=1999085 last=1999066
+EXPLAIN old recent_created:
+-> Limit/Offset: 20/1000 row(s)  (cost=275808 rows=20) (actual time=3.19..3.23 rows=20 loops=1)
+    -> Nested loop inner join  (cost=275808 rows=493751) (actual time=0.294..3.19 rows=1020 loops=1)
+        -> Filter: (o.buyer_id is not null)  (cost=102995 rows=493751) (actual time=0.287..1.62 rows=1020 loops=1)
+            -> Index range scan on o using idx_order_created_id over ('2025-01-01 00:00:00.000' <= created_at) (reverse), with index condition: (o.created_at >= TIMESTAMP'2025-01-01 00:00:00')  (cost=102995 rows=493751) (actual time=0.286..1.56 rows=1020 loops=1)
+        -> Single-row index lookup on u using PRIMARY (id=o.buyer_id)  (cost=0.25 rows=1) (actual time=0.00136..0.00139 rows=1 loops=1020)
+-> Select #2 (subquery in projection; dependent)
+    -> Aggregate: count(0)  (cost=1.31 rows=1) (actual time=0.00236..0.00239 rows=1 loops=20)
+        -> Covering index lookup on oi using uk_order_item (order_id=o.id)  (cost=1.15 rows=1.54) (actual time=0.00173..0.00208 rows=1.4 loops=20)
+
+EXPLAIN candidate recent_created:
+-> Nested loop inner join  (cost=100248 rows=20) (actual time=0.396..0.465 rows=20 loops=1)
+    -> Nested loop inner join  (cost=99991 rows=20) (actual time=0.392..0.427 rows=20 loops=1)
+        -> Sort: pid.created_at DESC, pid.id DESC  (cost=99630..99630 rows=20) (actual time=0.382..0.383 rows=20 loops=1)
+            -> Table scan on pid  (cost=99617..99620 rows=20) (actual time=0.368..0.37 rows=20 loops=1)
+                -> Materialize  (cost=99617..99617 rows=20) (actual time=0.367..0.367 rows=20 loops=1)
+                    -> Limit/Offset: 20/1000 row(s)  (cost=99615 rows=20) (actual time=0.342..0.346 rows=20 loops=1)
+                        -> Filter: (o.created_at >= TIMESTAMP'2025-01-01 00:00:00')  (cost=99615 rows=493751) (actual time=0.0322..0.31 rows=1020 loops=1)
+                            -> Covering index range scan on o using idx_order_created_id over ('2025-01-01 00:00:00.000' <= created_at) (reverse)  (cost=99615 rows=493751) (actual time=0.031..0.199 rows=1020 loops=1)
+        -> Filter: (o.buyer_id is not null)  (cost=0.351 rows=1) (actual time=0.00192..0.002 rows=1 loops=20)
+            -> Single-row index lookup on o using PRIMARY (id=pid.id)  (cost=0.351 rows=1) (actual time=0.00179..0.00182 rows=1 loops=20)
+    -> Single-row index lookup on u using PRIMARY (id=o.buyer_id)  (cost=0.25 rows=1) (actual time=0.0017..0.00173 rows=1 loops=20)
+-> Select #2 (subquery in projection; dependent)
+    -> Aggregate: count(0)  (cost=1.31 rows=1) (actual time=0.00219..0.00222 rows=1 loops=20)
+        -> Covering index lookup on oi using uk_order_item (order_id=o.id)  (cost=1.15 rows=1.54) (actual time=0.00161..0.00192 rows=1.4 loops=20)
+
+API deep jump page=25000 offset=500000 status=200 rows=20 order_matches_sql=True times_ms=[349.65, 147.6, 145.24, 144.41] median_ms=146.42
+API cursor continuation from page24999 nextCursor: status=200 rows=20 matches_target_page_ids=True times_ms=[89.48, 82.66, 96.12, 75.23] median_ms=86.07

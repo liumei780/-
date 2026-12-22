@@ -17,6 +17,7 @@
         <div class="spacer" />
         <el-button :loading="overviewLoading" @click="loadOverview">重新加载</el-button>
       </div>
+      <div v-if="overviewError" class="card error-card">{{ overviewError }} <el-button size="small" @click="loadOverview">重试</el-button></div>
       <div v-loading="overviewLoading" class="grid grid-4 stat-grid">
         <button v-for="card in statCards" :key="card.type" class="card stat-card stat-button" @click="openEvents({ eventType: card.type })">
           <div class="stat-label">{{ card.label }}</div>
@@ -105,12 +106,12 @@
       </div>
     </section>
 
-    <AssistantWidget :source="'LIVE'" :range-text="assistantRange" :context-from="assistantFrom" :context-to="assistantTo" :event-type="assistantEventType" :item-key="assistantItemKey" />
+    <AssistantWidget :source="'LIVE'" :range-text="assistantRange" :context-from="assistantFrom" :context-to="assistantTo" :event-type="assistantEventType" :item-key="assistantItemKey" :category-key="assistantCategoryKey" :subject-key="assistantSubjectKey" :hour="assistantHour" />
   </div>
 </template>
 
 <script setup>
-import { computed, nextTick, onMounted, onUnmounted, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import * as echarts from 'echarts'
 import http from '../api'
@@ -126,6 +127,7 @@ const products = ref([])
 const query = reactive({ source: 'LIVE', dates: [], topK: 10 })
 const overview = ref(null)
 const overviewLoading = ref(false)
+const overviewError = ref('')
 const productType = ref('')
 const topProducts = ref([])
 const productsLoading = ref(false)
@@ -138,7 +140,7 @@ const events = ref([]), nextCursor = ref(null), eventsTotal = ref(0), eventsLoad
 let overviewSeq = 0, eventsSeq = 0
 
 const statCards = [
-  { type: 'pv', label: '浏览次数', hint: '按下单商品行浏览事件' },
+  { type: 'pv', label: '浏览次数', hint: '商品详情浏览次数' },
   { type: 'fav', label: '收藏次数', hint: '收藏事件次数' },
   { type: 'cart', label: '加购次数', hint: '加入购物车事件' },
   { type: 'buy', label: '购买次数', hint: '按下单商品种类，与售出件数不同' }
@@ -169,6 +171,9 @@ const assistantTo = computed(() => {
 })
 const assistantEventType = computed(() => tab.value === 'events' ? (eventQuery.eventType || '') : (chartType.value || ''))
 const assistantItemKey = computed(() => tab.value === 'events' ? (eventQuery.itemKey || '') : '')
+const assistantCategoryKey = computed(() => tab.value === 'events' ? (eventQuery.categoryKey || '') : '')
+const assistantSubjectKey = computed(() => tab.value === 'events' ? (eventQuery.subjectKey || '') : '')
+const assistantHour = computed(() => tab.value === 'events' ? eventQuery.hour : null)
 
 function bjDate(iso) {
   try {
@@ -196,7 +201,8 @@ function readRoute() {
     if (q.topK) query.topK = Number(q.topK) || 10
   }
 }
-function writeRoute() {
+let routeSyncing = false
+function writeRoute(push = false) {
   const q = { tab: tab.value }
   if (tab.value === 'overview') {
     if (query.dates?.length === 2) { q.fromDate = query.dates[0]; q.toDate = query.dates[1] }
@@ -211,7 +217,11 @@ function writeRoute() {
     if (eventQuery.hour !== null && eventQuery.hour !== undefined) q.hour = String(eventQuery.hour)
   }
   const target = { path: route.path, query: q }
-  if (router.resolve(target).fullPath !== route.fullPath) router.replace({ path: route.path, query: q }).catch(() => {})
+  if (router.resolve(target).fullPath !== route.fullPath) {
+    routeSyncing = true
+    const p = (push ? router.push : router.replace)({ path: route.path, query: q })
+    p.catch(() => {}).finally(() => { routeSyncing = false })
+  }
 }
 
 onMounted(async () => {
@@ -225,6 +235,12 @@ onMounted(async () => {
   if (tab.value === 'events') await loadEvents(true)
   else await loadOverview()
 })
+watch(() => route.fullPath, () => {
+  if (routeSyncing) return
+  readRoute()
+  if (tab.value === 'events') loadEvents(true)
+  else loadOverview()
+})
 onUnmounted(() => {
   window.removeEventListener('resize', resizeCharts)
   trendChart?.dispose(); catChart?.dispose()
@@ -232,11 +248,14 @@ onUnmounted(() => {
 function resizeCharts() { trendChart?.resize(); catChart?.resize() }
 function switchTab(key) {
   tab.value = key
-  writeRoute()
   if (key === 'events') {
     if (!eventQuery.dates?.length && overviewStart.value) eventQuery.dates = [overviewStart.value, overviewEnd.value]
+    writeRoute(true)
     loadEvents(true)
-  } else loadOverview()
+  } else {
+    writeRoute(true)
+    loadOverview()
+  }
 }
 function onOverviewFilter() { writeRoute(); loadOverview() }
 function resetOverviewRange() { query.dates = []; writeRoute(); loadOverview() }
@@ -253,7 +272,7 @@ function openEvents(patch = {}) {
   eventQuery.categoryKey = patch.categoryKey || ''
   eventQuery.subjectKey = ''
   tab.value = 'events'
-  writeRoute()
+  writeRoute(true)
   loadEvents(true)
 }
 function applyEventFilter() {
@@ -278,6 +297,7 @@ function clearEventFilter() {
 async function loadOverview() {
   const mySeq = ++overviewSeq
   overviewLoading.value = true
+  overviewError.value = ''
   try {
     const range = beijingDayRangeIso(query.dates)
     const res = await http.get('/ops/overview', { params: { source: 'LIVE', from: range.from, to: range.to, topK: query.topK } })
@@ -290,7 +310,7 @@ async function loadOverview() {
     await nextTick()
     renderCharts()
     await loadTopProducts(mySeq)
-  } catch { /* handled */ } finally { if (mySeq === overviewSeq) overviewLoading.value = false }
+  } catch (e) { if (mySeq === overviewSeq) overviewError.value = e?.message || '数据加载失败，请重试' } finally { if (mySeq === overviewSeq) overviewLoading.value = false }
 }
 async function loadTopProducts(expectedSeq) {
   const mySeq = expectedSeq ?? ++overviewSeq
@@ -377,7 +397,7 @@ function onOpenHour(p) {
   eventQuery.subjectKey = ''; eventQuery.categoryKey = ''; eventQuery.itemKey = ''
   eventQuery.dates = [p.start, p.end]
   tab.value = 'events'
-  writeRoute(); loadEvents(true)
+  writeRoute(true); loadEvents(true)
 }
 async function loadEvents(reset) {
   const mySeq = ++eventsSeq
@@ -415,6 +435,7 @@ async function loadEvents(reset) {
 .chart { height: 300px; width: 100%; }
 .overview-grid { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) !important; margin-bottom: 18px; }
 .chart-card { min-width: 0; }
+.error-card { color: #A33A2B; display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
 .empty-card { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 50px; font-size: 16px; margin-bottom: 18px; }
 .hot-card { margin-bottom: 18px; }
 .hot-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }

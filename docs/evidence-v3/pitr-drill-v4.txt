@@ -1,0 +1,16 @@
+== hardened PITR drill ==
+project=daily-shop-v4drill-replay primary=daily-shop-v4drill-replay-mysql-primary recovery=daily-shop-v4drill-replay-mysql-recovery api=http://127.0.0.1:58435/api/v1 port=5908 mode=isolated
+aio_nr=60686 aio_max_nr=65536 headroom=4850
+tool=mysqlbinlog  Ver 8.0.46-0ubuntu0.22.04.6 for Linux on x86_64 ((Ubuntu))
+preflight ok; recovery healthy; writes=0
+backup ok size=36932 coords=mysql-bin.000003:198 marker_N=0
+after 3 API writes: marker_N+3=3 keys=['PV:1:1:pitr-ebfc9053c6-0', 'PV:1:1:pitr-ebfc9053c6-1', 'PV:1:1:pitr-ebfc9053c6-2']
+delete boundary=mysql-bin.000003:1365
+after deleting exactly 2 markers: N+1=1 remaining=['PV:1:1:pitr-ebfc9053c6-2']
+isolated restore marker_N=0
+replay files=['mysql-bin.000003']
+after replay: recovery_N+3=3 keys_match=True keys=['PV:1:1:pitr-ebfc9053c6-0', 'PV:1:1:pitr-ebfc9053c6-1', 'PV:1:1:pitr-ebfc9053c6-2']
+primary still N+1=1 (recovery did not mutate primary)
+totals: primary_behavior=1 (includes remaining marker), recovery_behavior=3 (pre-delete snapshot)
+writes_to_primary_in_this_run=3 (plus 2 marker deletes); preflight_failure_writes=0
+PASS: PITR marker drill 0 -> 3 -> 1 -> restore 0 -> replay 3; primary remains 1

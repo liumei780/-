@@ -111,7 +111,7 @@
 
   <select id="purchaseHours" resultMap="hourCount">
     SELECT HOUR(DATE_ADD(event_at, INTERVAL 8 HOUR)) AS bj_hour, COUNT(*) AS cnt
-    FROM behavior_event
+    FROM behavior_event FORCE INDEX (idx_behavior_type_time)
     WHERE source = #{source} AND event_type = 'buy'
       AND event_at &gt;= #{from} AND event_at &lt; #{to}
     GROUP BY bj_hour

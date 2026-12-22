@@ -1,0 +1,30 @@
+login {"prefillEmpty":true,"noDemoText":true,"overflow":false}
+buyer_api_first_page {"total":103,"rows":20,"hasNextCursor":true}
+buyer_orders_first {"totalShown":"103","rows":20,"pager":true}
+buyer_orders_page2 {"url":"http://127.0.0.1:55533/orders?page=2","rows":20,"changed":true}
+buyer_orders_page2_reload {"url":"http://127.0.0.1:55533/orders?page=2","sameRows":true}
+buyer_orders_390 {"overflow":false}
+staff_workbench {"totalShown":"1000085","hasPager":true,"rows":20}
+receipts_hist_api {"day":"2026-12-01","total":481,"dayCount":481,"dayAmount":19425.6,"matchedAmount":19425.6}
+receipts_hist_ui {"hasWholeDay":true,"rows":20,"hasPage2":true,"histDayTextNotToday":true}
+receipts_page2 {"url":"http://127.0.0.1:55533/staff/orders/receipts?day=2026-12-01&page=2","rows":20,"emptyMsg":false,"matchesApi":true}
+receipts_date_switch_today {"url":"http://127.0.0.1:55533/staff/orders/receipts?day=2026-12-21&page=1","rows":8,"expectedRows":8,"empty":false,"headlineMatches":true,"firstToday":"订单 2000078\n2026/12/21 03:13:00 · 顾客二\n衣架\n¥29.90\n经办："}
+receipts_keyword {"orderId":"2000078","url":"http://127.0.0.1:55533/staff/orders/receipts?day=2026-12-21&page=1&keyword=2000078","rows":1,"matchedTip":true,"dayTotalStillShown":true}
+ops_overview {"overflow":false,"canvases":[{"w":873,"h":300},{"w":415,"h":300}],"cards":["浏览次数 17,067 商品详情浏览次数 · 查看明细 →","收藏次数 1,115 收藏事件次数 · 查看明细 →","加购次数 16,359 加入购物车事件 · 查看明细 →","购买次数 15,890 按下单商品种类，与售出件数不同 · 查看明细 →"],"hot":[{"text":"抽纸 3层 120抽×6包 · 提 纸品 3,877 次行为 购买 1251","imgOk":true},{"text":"洗衣液 2kg 家庭装 · 瓶 清洁用品 3,369 次行为 购买 1080","imgOk":true},{"text":"洗洁精 1.5kg 柠檬香 · 瓶 清洁用品 2,978 次行为 购买 953","imgOk":true}],"oldCopy":false}
+ops_single_day_chart {"emptyHasMessage":true,"canvas":true,"w":873,"h":300,"darkPixels":35451,"cards":["803","50","780","759"]}
+ops_360 {"overflow":false}
+ops_card_to_events {"url":"http://127.0.0.1:55533/ops?tab=events&fromDate=2026-12-01&toDate=2026-12-01&eventType=pv","totalText":"共 803 条匹配记录","rows":20,"firstProduct":"洗衣液","firstImgOk":true,"numericProductOnly":false}
+ops_events_refresh_preserved {"url":"http://127.0.0.1:55533/ops?tab=events&fromDate=2026-12-01&toDate=2026-12-01&eventType=pv","rows":20}
+ops_hot_product_click {"url":"http://127.0.0.1:55533/ops?tab=events&fromDate=2026-11-22&toDate=2026-12-21&itemKey=1","tag":["商品：抽纸"]}
+assistant_inherit_date {"text":"2026-11-22 至 2026-12-21，行为：加购（北京时间）本店行为中，抽纸加购 1271 次；全店加购 16359 次。","asksForDate":false,"hasProduct":true,"hasAllStore":true}
+assistant_unknown_product {"text":"本店未找到商品“咖啡”，请确认商品名称后再查询（例如：抽纸、洗衣液、洗洁精）；不会用页面筛选商品或全店数据替代。","notFound":true,"mentionsAllStoreCount":false}
+assistant_multi_product {"text":"2026-12-01，行为：加购（北京时间）本店行为中，洗衣液加购 59 次；抽纸加购 58 次；全店加购 780 次。","both":true}
+assistant_sales {"text":"2026-12-01（北京时间）按完成收款统计：抽纸 完成收款 50 行，共 79 件，782.10 元；另有下单购买行为 57 条（单列，不扣除取消或未完成）。","completed":true,"hasUnits":true,"hasMoney":true,"separateBuy":true}
+events_tab_date_preserved {"urlAfterClick":"http://127.0.0.1:55533/ops?tab=events&fromDate=2026-12-01&toDate=2026-12-01","hasDateOnClick":true,"rowsBefore":20,"url":"http://127.0.0.1:55533/ops?tab=events&fromDate=2026-12-01&toDate=2026-12-01","rows":20,"hasDate":true}
+assistant_context_hour_category_user {"text":"数据来源：本店行为，统计时间：2026-12-01（北京时间），行为：购买，分类：纸品，用户：1，19 时时段：购买 0 次。","hasHour":true,"hasCategory":true,"hasUser":true}
+assistant_page_product_not_replacing_unknown {"unknown":"本店未找到商品“咖啡”，请确认商品名称后再查询（例如：抽纸、洗衣液、洗洁精）；不会用页面筛选商品或全店数据替代。","unknownNotReplaced":true,"mixed":"2026-12-01，行为：加购（北京时间）本店行为中，抽纸加购 58 次；全店加购 780 次。；另未找到商品“咖啡”，请确认名称（未用其他商品或全店替代）","mixedMentionsBoth":true}
+assistant_category_name_and_empty_peak {"category":"数据来源：本店行为，统计时间：2026-12-01（北京时间），行为：购买，最多：清洁用品（134 次）。全部类目：清洁用品（134 次）；纸品（124 次）；收纳用品（112 次）；洗浴用品（108 次）；个人护理（89 次）；餐饮器具（85 次）；居家日用（57 次）；厨房用品（50 次）。","hasChineseCategory":true,"empty":"数据来源：本店行为，统计时间：2026-12-14（北京时间），行为：购买，统计时间内没有购买记录，无法计算高峰时段。","noFakePeak":true}
+overflow_staff-390 {"overflow":false,"sw":390,"iw":390}
+overflow_receipts-390 {"overflow":false,"sw":390,"iw":390}
+overflow_ops-events-390 {"overflow":false,"sw":390,"iw":390}
+page_errors []

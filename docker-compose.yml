@@ -22,13 +22,18 @@ services:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-CHANGE_ME_BEFORE_USE}
       MYSQL_ROOT_HOST: "%"
       TZ: UTC
+      DB_USER: ${DB_USER:-shop}
+      DB_PASSWORD: ${DB_PASSWORD:-CHANGE_ME_BEFORE_USE}
+      ANALYTICS_DB_USER: ${ANALYTICS_DB_USER:-analytics_ro}
+      ANALYTICS_DB_PASSWORD: ${ANALYTICS_DB_PASSWORD:-CHANGE_ME_BEFORE_USE}
+      REPL_PASSWORD: ${REPL_PASSWORD:-CHANGE_ME_BEFORE_USE}
     ports:
       - "127.0.0.1:${MYSQL_PRIMARY_PORT:-3308}:3306"
     volumes:
       - mysql-primary-data:/var/lib/mysql
       - ./db/migrations/V001__schema.sql:/docker-entrypoint-initdb.d/V001__schema.sql:ro
       - ./db/migrations/V002__demo_seed.sql:/docker-entrypoint-initdb.d/V002__demo_seed.sql:ro
-      - ./db/migrations/V003__grants.sql:/docker-entrypoint-initdb.d/V003__grants.sql:ro
+      - ./ops/mysql/init-grants.sh:/docker-entrypoint-initdb.d/V999__grants.sh:ro
       - ./db/migrations/V004__cart_add_request.sql:/docker-entrypoint-initdb.d/V004__cart_add_request.sql:ro
       - ./db/migrations/V005__product_media_snapshot.sql:/docker-entrypoint-initdb.d/V005__product_media_snapshot.sql:ro
       - ./db/migrations/V006__catalog_48.sql:/docker-entrypoint-initdb.d/V006__catalog_48.sql:ro

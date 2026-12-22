@@ -103,6 +103,8 @@ public interface OrderMapper {
                                        @Param("from") LocalDateTime from,
                                        @Param("to") LocalDateTime to,
                                        @Param("keywordId") Long keywordId,
+                                       @Param("cursorCreatedAt") LocalDateTime cursorCreatedAt,
+                                       @Param("cursorId") Long cursorId,
                                        @Param("limit") int limit, @Param("offset") int offset);
     long countStaffOrders(@Param("status") String status,
                           @Param("from") LocalDateTime from,

@@ -20,7 +20,7 @@ public final class RuleBasedPlanner {
     private static final Pattern DATE_MD =
             Pattern.compile("(\\d{1,2})\\s*月\\s*(\\d{1,2})\\s*日");
     private static final Pattern CN_NUM_TOPK =
-            Pattern.compile("(?:前|top\\s*|TOP\\s*)([0-9一二两三四五六七八九十]+)");
+            Pattern.compile("([0-9一二两三四五六七八九十]+)\\s*(?:个|款|名|种)|(?:前|top\\s*|TOP\\s*)([0-9一二两三四五六七八九十]+)");
 
     private RuleBasedPlanner() {
     }
@@ -42,6 +42,7 @@ public final class RuleBasedPlanner {
         boolean productRanking = containsAny(q, "热门商品", "商品排行", "商品榜", "哪款商品", "哪个商品", "最多")
                 && (type != null || sales || containsAny(q, "商品"));
         int topK = detectTopK(q);
+        boolean singularCategory = categories && topK == 10 && (q.contains("哪个") || q.contains("最多"));
 
         LocalDateTime[] explicit = detectRange(q, contextFrom);
         LocalDateTime[] context = parseContext(contextFrom, contextTo);
@@ -70,7 +71,7 @@ public final class RuleBasedPlanner {
             if (type != null) args.put("type", type);
         } else if (categories) {
             tool = "topCategories";
-            args.put("topK", topK);
+            args.put("topK", singularCategory ? 20 : topK);
             if (type != null) args.put("type", type);
         } else if (trend) {
             tool = "trendByDay";
@@ -105,7 +106,7 @@ public final class RuleBasedPlanner {
     private static int detectTopK(String q) {
         Matcher m = CN_NUM_TOPK.matcher(q);
         if (m.find()) {
-            String raw = m.group(1);
+            String raw = m.group(1) != null ? m.group(1) : m.group(2);
             if (raw.matches("\\d+")) return Math.max(1, Math.min(Integer.parseInt(raw), 20));
             return switch (raw) {
                 case "一" -> 1; case "二", "两" -> 2; case "三" -> 3; case "四" -> 4;

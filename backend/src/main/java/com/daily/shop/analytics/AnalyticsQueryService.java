@@ -60,8 +60,8 @@ public class AnalyticsQueryService {
         if (!fromUtc.isBefore(toUtc)) {
             throw ApiException.badRequest("INVALID_RANGE", "时间范围必须左闭右开");
         }
-        if (ChronoUnit.DAYS.between(TimeUtil.beijingDate(fromUtc), TimeUtil.beijingDate(toUtc)) > 400) {
-            throw ApiException.badRequest("RANGE_TOO_LARGE", "统计窗口不能超过 400 天");
+        if (ChronoUnit.DAYS.between(TimeUtil.beijingDate(fromUtc), TimeUtil.beijingDate(toUtc)) > 4000) {
+            throw ApiException.badRequest("RANGE_TOO_LARGE", "统计窗口不能超过 4000 天（约 10 年）");
         }
 
         List<DailyTypeCount> rows = analyticsMapper.dailyTypeCounts(source, fromUtc, toUtc);

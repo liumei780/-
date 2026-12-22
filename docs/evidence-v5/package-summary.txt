@@ -1,0 +1,24 @@
+{
+  "file": "daily-shop-source.zip",
+  "bytes": 7100820,
+  "files": 454,
+  "sha256": "583f6e2ed74f775d1ea80dbea376a9ec964661c85b5c297128220908cf791dd3",
+  "whitelisted_logs": {
+    "docs/evidence-v4/pitr-success.log": 1191,
+    "docs/evidence-v4/pitr-failure.log": 568,
+    "docs/evidence-v4/race-check.log": 1361,
+    "docs/evidence-v4/cursor-ui-check.log": 598,
+    "docs/evidence-v4/integrated-browser.log": 4094
+  },
+  "other_logs": [],
+  "no_backups": true,
+  "no_env_actual": [
+    ".env.demo.example",
+    ".env.example",
+    ".env.lab.example",
+    ".env.v3.example"
+  ],
+  "no_docx_patch": true,
+  "no_tianchi_manifests": true,
+  "no_model_key": true
+}

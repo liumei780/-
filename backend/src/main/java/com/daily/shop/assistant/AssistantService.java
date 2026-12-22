@@ -22,12 +22,14 @@ public class AssistantService {
     private final AssistantModelClient modelClient;
     private final AssistantToolService toolService;
     private final ProductMapper productMapper;
+    private final AssistantRuleEngine ruleEngine;
 
     public AssistantService(AssistantModelClient modelClient, AssistantToolService toolService,
                             ProductMapper productMapper) {
         this.modelClient = modelClient;
         this.toolService = toolService;
         this.productMapper = productMapper;
+        this.ruleEngine = new AssistantRuleEngine(productMapper, toolService);
     }
 
     public Map<String, Object> query(String question, String source) {
@@ -35,11 +37,25 @@ public class AssistantService {
     }
 
     public Map<String, Object> query(String question, String source, String contextFrom, String contextTo) {
-        return query(question, source, contextFrom, contextTo, null, null);
+        return query(question, source, contextFrom, contextTo, null, null, null, null, null);
     }
 
     public Map<String, Object> query(String question, String source, String contextFrom, String contextTo,
                                      String contextEventType, String contextItemKey) {
+        return query(question, source, contextFrom, contextTo, contextEventType, contextItemKey, null, null, null);
+    }
+
+    public Map<String, Object> query(String question, String source, String contextFrom, String contextTo,
+                                     String contextEventType, String contextItemKey,
+                                     String contextCategoryKey, String contextSubjectKey, Integer contextHour) {
+        return query(question, source, contextFrom, contextTo, contextEventType, contextItemKey,
+                contextCategoryKey, contextSubjectKey, contextHour, null);
+    }
+
+    public Map<String, Object> query(String question, String source, String contextFrom, String contextTo,
+                                     String contextEventType, String contextItemKey,
+                                     String contextCategoryKey, String contextSubjectKey, Integer contextHour,
+                                     Map<String, Object> conversation) {
         if (question == null || question.isBlank() || question.length() > 500) {
             throw ApiException.badRequest("INVALID_QUESTION", "问题必填且不超过 500 字符");
         }
@@ -48,10 +64,39 @@ public class AssistantService {
             throw ApiException.badRequest("INVALID_SOURCE", "仅支持本店数据 LIVE");
         }
         if (!modelClient.configured()) {
-            return ruleQuery(question, src, contextFrom, contextTo, contextEventType, contextItemKey);
+            return ruleEngine.query(question, contextFrom, contextTo, contextEventType, contextItemKey,
+                    contextCategoryKey, contextSubjectKey, contextHour, conversation);
         }
         try {
-            AssistantModelClient.ModelReply reply = modelClient.converse(question, src);
+            java.util.Map<String, Object> modelContext = new LinkedHashMap<>();
+            modelContext.put("from", contextFrom); modelContext.put("to", contextTo);
+            modelContext.put("eventType", contextEventType); modelContext.put("itemKey", contextItemKey);
+            modelContext.put("categoryKey", contextCategoryKey); modelContext.put("subjectKey", contextSubjectKey);
+            modelContext.put("hour", contextHour);
+            if (conversation != null) modelContext.put("conversation", conversation);
+            java.util.List<java.util.Map<String, Object>> catalog = new ArrayList<>();
+            for (ProductRow p : productMapper.findActive(null, null, null, null)) {
+                java.util.Map<String, Object> c = new LinkedHashMap<>();
+                c.put("id", p.getId()); c.put("name", p.getName()); c.put("categoryId", p.getCategoryId());
+                catalog.add(c);
+            }
+            modelContext.put("catalog", catalog);
+            java.util.List<java.util.Map<String, Object>> cats = new ArrayList<>();
+            for (com.daily.shop.catalog.CategoryRow c : productMapper.findCategories()) {
+                java.util.Map<String, Object> cm = new LinkedHashMap<>();
+                cm.put("id", c.getId()); cm.put("name", c.getName());
+                cats.add(cm);
+            }
+            modelContext.put("categories", cats);
+            java.util.List<ProductRow> activeForModel = productMapper.findActive(null, null, null, null);
+            java.util.List<ProductRow> matchedForModel = AssistantRuleEngine.findProductsInOrder(question, activeForModel);
+            String unknownForModel = AssistantRuleEngine.extractUnknown(question, activeForModel, productMapper.findCategories());
+            if (matchedForModel.isEmpty() && !unknownForModel.isEmpty()) {
+                return response("本店未找到商品“" + unknownForModel + "”，请确认商品名称后再查询（例如：抽纸、洗衣液、洗洁精）；不会用页面筛选商品或全店数据替代。",
+                        null, new LinkedHashMap<>(Map.of("source", "LIVE")), List.of(), "model", false, null, null, List.of());
+            }
+            if (!unknownForModel.isEmpty()) modelContext.put("explicitUnknownProducts", unknownForModel);
+            AssistantModelClient.ModelReply reply = modelClient.converse(question, src, modelContext);
             if (reply.error() != null) return degraded(reply.error(), reply.answer());
             if (reply.execution() != null) {
                 String answer = reply.answer() != null ? reply.answer() : templateAnswer(reply.execution());
@@ -72,92 +117,7 @@ public class AssistantService {
         }
     }
 
-    private Map<String, Object> ruleQuery(String question, String source, String ctxFrom, String ctxTo,
-                                          String contextEventType, String contextItemKey) {
-        RuleBasedPlanner.Plan plan = RuleBasedPlanner.plan(question, source, ctxFrom, ctxTo);
-        if (plan.tool() != null && !plan.args().containsKey("type")
-                && contextEventType != null && !contextEventType.isBlank()
-                && java.util.Set.of("pv", "fav", "cart", "buy").contains(contextEventType)) {
-            plan.args().put("type", contextEventType);
-        }
-        if (plan.tool() == null) {
-            return response(plan.answer(), null, plan.args(), List.of(), "rule", false, null, null, List.of());
-        }
-        List<ProductRow> active = productMapper.findActive(null, null, null, null);
-        Map<String, String> activeNames = new LinkedHashMap<>();
-        for (ProductRow p : active) activeNames.put(String.valueOf(p.getId()), p.getName());
-        List<ProductRow> matched = matchProducts(question, active);
-        if (matched.isEmpty() && contextItemKey != null && !contextItemKey.isBlank()) {
-            for (ProductRow p : active) {
-                if (String.valueOf(p.getId()).equals(contextItemKey.trim())) { matched.add(p); break; }
-            }
-        }
-        String tool = plan.tool();
-        boolean productSensitive = "countByType".equals(tool) || "completedSales".equals(tool) || "topProducts".equals(tool);
-        if (matched.isEmpty() && productSensitive && looksLikeUnknownProduct(question)) {
-            return response("本店未找到您提到的商品，请确认商品名称后再查询（例如：抽纸、洗衣液、洗洁精）。",
-                    null, Map.of("source", "LIVE"), List.of(), "rule", false, null, null, List.of());
-        }
-        Map<String, Object> base = new LinkedHashMap<>(plan.args());
-        boolean multiProductTool = "countByType".equals(tool) || "completedSales".equals(tool)
-                || "topProducts".equals(tool) || "purchasePeaks".equals(tool);
-        if (matched.isEmpty()) {
-            AssistantToolService.ToolExecution exec = toolService.execute(tool, base);
-            enrichRows(exec.rows(), activeNames);
-            return response(templateAnswer(exec), exec.tool(), exec.filters(), exec.rows(), "rule", false,
-                    null, exec.sql(), exec.params());
-        }
-        if (!multiProductTool) {
-            Map<String, Object> one = new LinkedHashMap<>(base);
-            ProductRow p = matched.get(0);
-            one.put("itemKey", String.valueOf(p.getId()));
-            one.put("productName", p.getName());
-            AssistantToolService.ToolExecution exec = toolService.execute(tool, one);
-            enrichRows(exec.rows(), activeNames);
-            return response(templateAnswer(exec), exec.tool(), exec.filters(), exec.rows(), "rule", false,
-                    null, exec.sql(), exec.params());
-        }
-        List<Map<String, Object>> combined = new ArrayList<>();
-        List<Map<String, Object>> perProduct = new ArrayList<>();
-        String windowText = "";
-        for (ProductRow p : matched) {
-            Map<String, Object> one = new LinkedHashMap<>(base);
-            one.put("itemKey", String.valueOf(p.getId()));
-            one.put("productName", p.getName());
-            AssistantToolService.ToolExecution exec = toolService.execute(tool, one);
-            windowText = windowLabel(exec.filters());
-            List<Map<String, Object>> rows = new ArrayList<>();
-            for (Map<String, Object> r : exec.rows()) {
-                Map<String, Object> row = new LinkedHashMap<>(r);
-                row.put("productName", p.getName());
-                rows.add(row);
-            }
-            if ("completedSales".equals(tool) || "topProducts".equals(tool)) {
-                if (!rows.isEmpty()) perProduct.add(rows.get(0));
-            } else {
-                perProduct.add(Map.of("productName", p.getName(), "rows", rows));
-            }
-            combined.addAll(rows);
-        }
-        Map<String, Object> filters = new LinkedHashMap<>(base);
-        filters.put("productNames", matched.stream().map(ProductRow::getName).toList());
-        // all-store comparison for product count queries
-        if ("countByType".equals(tool)) {
-            AssistantToolService.ToolExecution all = toolService.execute(tool, base);
-            for (Map<String, Object> r : all.rows()) {
-                Map<String, Object> row = new LinkedHashMap<>(r);
-                row.put("productName", "全店");
-                combined.add(row);
-            }
-            filters.putAll(all.filters());
-            filters.put("productNames", matched.stream().map(ProductRow::getName).toList());
-            String answer = multiProductAnswer(tool, perProduct, all, matched, base, windowText);
-            return response(answer, tool, filters, combined, "rule", false, null, all.sql(), all.params());
-        }
-        String answer = multiProductAnswer(tool, perProduct, null, matched, base, windowText);
-        AssistantToolService.ToolExecution first = toolService.execute(tool, withItem(base, matched.get(0)));
-        return response(answer, tool, filters, combined, "rule", false, null, first.sql(), first.params());
-    }
+    // Rule mode is delegated to AssistantRuleEngine (same six whitelisted read-only tools).
 
     private static Map<String, Object> withItem(Map<String, Object> base, ProductRow p) {
         Map<String, Object> m = new LinkedHashMap<>(base);
@@ -169,6 +129,7 @@ public class AssistantService {
     private String multiProductAnswer(String tool, List<Map<String, Object>> perProduct,
                                       AssistantToolService.ToolExecution all, List<ProductRow> matched,
                                       Map<String, Object> base, String window) {
+        window = window + scopeSuffix(base);
         Object typeObj = base.get("type");
         String typeText = typeObj == null ? "全部行为" : typeLabel(String.valueOf(typeObj));
         if ("countByType".equals(tool)) {
@@ -262,20 +223,23 @@ public class AssistantService {
         return matched;
     }
 
-    private static boolean looksLikeUnknownProduct(String question) {
+    private static String unknownProductText(String question, List<ProductRow> active) {
+        List<ProductRow> sorted = new ArrayList<>(active);
+        sorted.sort(Comparator.comparingInt((ProductRow p) -> p.getName() == null ? 0 : p.getName().length()).reversed());
         String rest = question;
-        rest = rest.replaceAll("\\d{4}\\s*年\\s*\\d{1,2}\\s*月\\s*\\d{1,2}\\s*日", " ");
-        rest = rest.replaceAll("\\d{4}-\\d{1,2}-\\d{1,2}", " ");
-        rest = rest.replaceAll("\\d{1,2}\\s*月\\s*\\d{1,2}\\s*日", " ");
-        String[] stop = {"最近", "这七天", "七天", "七天", "30天", "页面", "显示", "日期", "统计", "时间", "期间",
-                "本店", "全店", "所有", "全部", "各商品", "商品", "分别", "一共", "多少次", "几次", "多少", "件数",
-                "加入购物车", "购物车", "加购", "收藏", "购买", "下单", "浏览", "查看", "访问", "售出", "卖出",
-                "销量", "成交", "完成收款", "实际", "行为", "记录", "次数", "哪些", "哪款", "哪个", "热门", "排行",
-                "高峰", "时段", "小时", "几点", "类目", "分类", "品类", "趋势", "每天", "每日", "最多", "最少",
-                "和", "与", "以及", "分别", "的", "了", "在", "中", "里", "被", "把", "请", "问", "一下", "查", "看", "个", "款", "种"};
+        for (ProductRow p : sorted) if (p.getName() != null && !p.getName().isBlank()) rest = rest.replace(p.getName(), " ");
+        rest = rest.replaceAll("\\d{4}\\s*年\\s*\\d{1,2}\\s*月\\s*\\d{1,2}\\s*日", " ")
+                .replaceAll("\\d{4}-\\d{1,2}-\\d{1,2}", " ")
+                .replaceAll("\\d{1,2}\\s*月\\s*\\d{1,2}\\s*日", " ");
+        String[] stop = {"最近", "这七天", "七天", "30天", "页面", "显示", "日期", "统计", "时间", "期间", "本店", "全店",
+                "所有", "全部", "各商品", "商品", "分别", "一共", "多少次", "几次", "多少", "件数", "加入购物车", "购物车",
+                "加购", "收藏", "购买量", "购买", "下单", "浏览", "查看", "访问", "售出", "卖出", "销量", "成交", "完成收款",
+                "实际", "行为", "记录", "次数", "哪些", "哪款", "哪个", "热门", "排行", "高峰", "时段", "小时", "几点", "类目",
+                "分类", "品类", "趋势", "每天", "每日", "最多", "最少", "最高", "卖得", "卖得最多", "哪款商品", "哪个商品", "哪个分类", "哪个时段", "三个", "两个", "一个", "几个", "几个商品",
+                "和", "与", "以及", "的", "了", "在", "中", "里", "被", "把", "请", "问", "一下", "查", "看", "个", "款", "种"};
         for (String w : stop) rest = rest.replace(w, " ");
         rest = rest.replaceAll("[\\p{Punct}\\s，。？！、；：（）()【】\\[\\]“”\"'0-9]+", "");
-        return rest.codePoints().anyMatch(cp -> Character.UnicodeScript.of(cp) == Character.UnicodeScript.HAN) && rest.length() >= 2;
+        return rest.length() >= 2 ? rest : "";
     }
 
     private static void enrichRows(List<Map<String, Object>> rows, Map<String, String> names) {
@@ -306,6 +270,23 @@ public class AssistantService {
         if (error != null) data.put("error", error);
         if (sql != null) { data.put("sql", sql); data.put("params", params); }
         return data;
+    }
+
+    private String categoryName(String key) {
+        for (com.daily.shop.catalog.CategoryRow c : productMapper.findCategories()) {
+            if (String.valueOf(c.getId()).equals(String.valueOf(key))) return c.getName();
+        }
+        return "分类 " + key;
+    }
+
+    private String scopeSuffix(Map<String, Object> filters) {
+        StringBuilder sb = new StringBuilder();
+        if (filters.get("type") != null) sb.append("，行为：").append(typeLabel(String.valueOf(filters.get("type"))));
+        if (filters.get("categoryKey") != null) sb.append("，分类：").append(categoryName(String.valueOf(filters.get("categoryKey"))));
+        if (filters.get("itemKey") != null) sb.append("，商品编号：").append(filters.get("itemKey"));
+        if (filters.get("subjectKey") != null) sb.append("，用户：").append(filters.get("subjectKey"));
+        if (filters.get("hour") != null) sb.append("，").append(String.format("%02d", ((Number) filters.get("hour")).intValue())).append(" 时时段");
+        return sb.toString();
     }
 
     private static String typeLabel(String t) {
@@ -342,11 +323,11 @@ public class AssistantService {
         }
     }
 
-    private static String templateAnswer(AssistantToolService.ToolExecution execution) {
+    private String templateAnswer(AssistantToolService.ToolExecution execution) {
         List<Map<String, Object>> rows = execution.rows();
         Map<String, Object> filters = execution.filters();
         String window = windowLabel(filters);
-        String meta = "数据来源：本店行为，统计时间：" + window + "（北京时间）";
+        String meta = "数据来源：本店行为，统计时间：" + window + "（北京时间）" + scopeSuffix(filters);
         return switch (execution.tool()) {
             case "countByType" -> {
                 if (rows.isEmpty()) yield meta + " 内没有匹配的行为记录。";
@@ -364,16 +345,29 @@ public class AssistantService {
             }
             case "topCategories" -> {
                 if (rows.isEmpty()) yield meta + " 内没有类目记录。";
-                StringBuilder sb = new StringBuilder(meta + "，热门类目前 " + rows.size() + "：");
+                long maxCount = 0;
+                for (Map<String, Object> r : rows) maxCount = Math.max(maxCount, ((Number) r.get("count")).longValue());
+                List<String> winners = new ArrayList<>();
+                for (Map<String, Object> r : rows) if (((Number) r.get("count")).longValue() == maxCount) {
+                    String ck = String.valueOf(r.get("categoryKey"));
+                    String nm = r.get("categoryName") != null ? String.valueOf(r.get("categoryName")) : categoryName(ck);
+                    winners.add(nm + "（" + maxCount + " 次）");
+                }
+                String lead = winners.size() > 1 ? "并列第一：" + String.join("、", winners)
+                        : "最多：" + String.join("、", winners);
+                StringBuilder sb = new StringBuilder(meta + "，" + lead + "。全部类目：");
                 for (int i = 0; i < rows.size(); i++) {
                     if (i > 0) sb.append("；");
-                    sb.append(rows.get(i).get("categoryKey")).append("（").append(rows.get(i).get("count")).append(" 次）");
+                    Map<String, Object> r = rows.get(i);
+                    String ck = String.valueOf(r.get("categoryKey"));
+                    String nm = r.get("categoryName") != null ? String.valueOf(r.get("categoryName")) : categoryName(ck);
+                    sb.append(nm).append("（").append(r.get("count")).append(" 次）");
                 }
                 yield sb.append("。").toString();
             }
             case "topProducts" -> {
                 if (rows.isEmpty()) yield meta + " 内没有商品行为记录。";
-                StringBuilder sb = new StringBuilder(meta + "，热门商品前 " + rows.size() + "：");
+                StringBuilder sb = new StringBuilder(meta + "，按行为次数排行（购买=下单商品行事件，非实售件数，实售请查询完成销量），前 " + rows.size() + "：");
                 for (int i = 0; i < rows.size(); i++) {
                     if (i > 0) sb.append("；");
                     Map<String, Object> r = rows.get(i);
@@ -393,11 +387,24 @@ public class AssistantService {
             }
             case "purchasePeaks" -> {
                 Object total = filters.getOrDefault("total", 0);
+                long tot = total instanceof Number ? ((Number) total).longValue() : 0;
+                Object typeObj = filters.get("type");
+                String label = typeObj == null ? "行为" : typeLabel(String.valueOf(typeObj));
+                if (tot == 0) yield meta + "，统计时间内没有" + (typeObj == null ? "购物" : label) + "记录，无法计算高峰时段。";
                 Object peak = filters.getOrDefault("peakHour", 0);
                 Object peakCount = filters.getOrDefault("peakCount", 0);
                 int h = peak instanceof Number ? ((Number) peak).intValue() : 0;
-                yield meta + "，全部行为合计 " + total + " 次，高峰时段为 " + String.format("%02d:00-%02d:00", h, (h + 1) % 24)
-                        + "（" + peakCount + " 次，并列时取最早小时，完整 24 小时见明细）。";
+                @SuppressWarnings("unchecked")
+                List<Integer> ph = (List<Integer>) filters.getOrDefault("peakHours", List.of());
+                String hours;
+                if (ph.size() > 1) {
+                    StringBuilder hs = new StringBuilder();
+                    for (int i = 0; i < ph.size(); i++) { if (i > 0) hs.append("、"); hs.append(String.format("%02d:00-%02d:00", ph.get(i), (ph.get(i) + 1) % 24)); }
+                    hours = "并列高峰时段为 " + hs;
+                } else {
+                    hours = "高峰时段为 " + String.format("%02d:00-%02d:00", h, (h + 1) % 24);
+                }
+                yield meta + "，" + label + "合计 " + tot + " 次，" + hours + "（" + peakCount + " 次，完整 24 小时桶见明细）。";
             }
             default -> "已完成统计。";
         };

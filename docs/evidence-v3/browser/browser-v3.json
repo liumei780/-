@@ -27,7 +27,7 @@
     {
       "k": "buyer_orders_page2",
       "v": {
-        "url": "http://127.0.0.1:55383/orders?page=2",
+        "url": "http://127.0.0.1:55533/orders?page=2",
         "rows": 20,
         "changed": true
       }
@@ -35,7 +35,7 @@
     {
       "k": "buyer_orders_page2_reload",
       "v": {
-        "url": "http://127.0.0.1:55383/orders?page=2",
+        "url": "http://127.0.0.1:55533/orders?page=2",
         "sameRows": true
       }
     },
@@ -75,7 +75,7 @@
     {
       "k": "receipts_page2",
       "v": {
-        "url": "http://127.0.0.1:55383/staff/orders/receipts?day=2026-12-01&page=2",
+        "url": "http://127.0.0.1:55533/staff/orders/receipts?day=2026-12-01&page=2",
         "rows": 20,
         "emptyMsg": false,
         "matchesApi": true
@@ -84,7 +84,7 @@
     {
       "k": "receipts_date_switch_today",
       "v": {
-        "url": "http://127.0.0.1:55383/staff/orders/receipts?day=2026-12-21&page=1",
+        "url": "http://127.0.0.1:55533/staff/orders/receipts?day=2026-12-21&page=1",
         "rows": 8,
         "expectedRows": 8,
         "empty": false,
@@ -96,7 +96,7 @@
       "k": "receipts_keyword",
       "v": {
         "orderId": "2000078",
-        "url": "http://127.0.0.1:55383/staff/orders/receipts?day=2026-12-21&page=1&keyword=2000078",
+        "url": "http://127.0.0.1:55533/staff/orders/receipts?day=2026-12-21&page=1&keyword=2000078",
         "rows": 1,
         "matchedTip": true,
         "dayTotalStillShown": true
@@ -117,7 +117,7 @@
           }
         ],
         "cards": [
-          "浏览次数 17,067 按下单商品行浏览事件 · 查看明细 →",
+          "浏览次数 17,067 商品详情浏览次数 · 查看明细 →",
           "收藏次数 1,115 收藏事件次数 · 查看明细 →",
           "加购次数 16,359 加入购物车事件 · 查看明细 →",
           "购买次数 15,890 按下单商品种类，与售出件数不同 · 查看明细 →"
@@ -164,7 +164,7 @@
     {
       "k": "ops_card_to_events",
       "v": {
-        "url": "http://127.0.0.1:55383/ops?tab=events&fromDate=2026-12-01&toDate=2026-12-01&eventType=pv",
+        "url": "http://127.0.0.1:55533/ops?tab=events&fromDate=2026-12-01&toDate=2026-12-01&eventType=pv",
         "totalText": "共 803 条匹配记录",
         "rows": 20,
         "firstProduct": "洗衣液",
@@ -175,14 +175,14 @@
     {
       "k": "ops_events_refresh_preserved",
       "v": {
-        "url": "http://127.0.0.1:55383/ops?tab=events&fromDate=2026-12-01&toDate=2026-12-01&eventType=pv",
+        "url": "http://127.0.0.1:55533/ops?tab=events&fromDate=2026-12-01&toDate=2026-12-01&eventType=pv",
         "rows": 20
       }
     },
     {
       "k": "ops_hot_product_click",
       "v": {
-        "url": "http://127.0.0.1:55383/ops?tab=events&fromDate=2026-11-22&toDate=2026-12-21&itemKey=1",
+        "url": "http://127.0.0.1:55533/ops?tab=events&fromDate=2026-11-22&toDate=2026-12-21&itemKey=1",
         "tag": [
           "商品：抽纸"
         ]
@@ -191,7 +191,7 @@
     {
       "k": "assistant_inherit_date",
       "v": {
-        "text": "2026-11-22 至 2026-12-21（北京时间）本店行为中，抽纸加购 1271 次；全店加购 16359 次。",
+        "text": "2026-11-22 至 2026-12-21，行为：加购（北京时间）本店行为中，抽纸加购 1271 次；全店加购 16359 次。",
         "asksForDate": false,
         "hasProduct": true,
         "hasAllStore": true
@@ -200,7 +200,7 @@
     {
       "k": "assistant_unknown_product",
       "v": {
-        "text": "本店未找到您提到的商品，请确认商品名称后再查询（例如：抽纸、洗衣液、洗洁精）。",
+        "text": "本店未找到商品“咖啡”，请确认商品名称后再查询（例如：抽纸、洗衣液、洗洁精）；不会用页面筛选商品或全店数据替代。",
         "notFound": true,
         "mentionsAllStoreCount": false
       }
@@ -208,7 +208,7 @@
     {
       "k": "assistant_multi_product",
       "v": {
-        "text": "2026-12-01（北京时间）本店行为中，洗衣液加购 59 次；抽纸加购 58 次；全店加购 780 次。",
+        "text": "2026-12-01，行为：加购（北京时间）本店行为中，洗衣液加购 59 次；抽纸加购 58 次；全店加购 780 次。",
         "both": true
       }
     },
@@ -220,6 +220,44 @@
         "hasUnits": true,
         "hasMoney": true,
         "separateBuy": true
+      }
+    },
+    {
+      "k": "events_tab_date_preserved",
+      "v": {
+        "urlAfterClick": "http://127.0.0.1:55533/ops?tab=events&fromDate=2026-12-01&toDate=2026-12-01",
+        "hasDateOnClick": true,
+        "rowsBefore": 20,
+        "url": "http://127.0.0.1:55533/ops?tab=events&fromDate=2026-12-01&toDate=2026-12-01",
+        "rows": 20,
+        "hasDate": true
+      }
+    },
+    {
+      "k": "assistant_context_hour_category_user",
+      "v": {
+        "text": "数据来源：本店行为，统计时间：2026-12-01（北京时间），行为：购买，分类：纸品，用户：1，19 时时段：购买 0 次。",
+        "hasHour": true,
+        "hasCategory": true,
+        "hasUser": true
+      }
+    },
+    {
+      "k": "assistant_page_product_not_replacing_unknown",
+      "v": {
+        "unknown": "本店未找到商品“咖啡”，请确认商品名称后再查询（例如：抽纸、洗衣液、洗洁精）；不会用页面筛选商品或全店数据替代。",
+        "unknownNotReplaced": true,
+        "mixed": "2026-12-01，行为：加购（北京时间）本店行为中，抽纸加购 58 次；全店加购 780 次。；另未找到商品“咖啡”，请确认名称（未用其他商品或全店替代）",
+        "mixedMentionsBoth": true
+      }
+    },
+    {
+      "k": "assistant_category_name_and_empty_peak",
+      "v": {
+        "category": "数据来源：本店行为，统计时间：2026-12-01（北京时间），行为：购买，最多：清洁用品（134 次）。全部类目：清洁用品（134 次）；纸品（124 次）；收纳用品（112 次）；洗浴用品（108 次）；个人护理（89 次）；餐饮器具（85 次）；居家日用（57 次）；厨房用品（50 次）。",
+        "hasChineseCategory": true,
+        "empty": "数据来源：本店行为，统计时间：2026-12-14（北京时间），行为：购买，统计时间内没有购买记录，无法计算高峰时段。",
+        "noFakePeak": true
       }
     },
     {

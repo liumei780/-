@@ -1,0 +1,9 @@
+race_early {"pinned":"1001083","detail":"订单\n1001083\n待结算\n下单时间 2026/12/21 09:14:24 · 顾客 顾客一\n指甲剪\n不锈钢 便携 · 个\n¥14.90 × 1\n¥14.90\n毛巾\n70×34cm 纯棉 · 条\n¥24.90 × 1\n¥24.90\n应收金额\n¥39.80\n已扣减可售库存\n处理记录\n已提交订单 （顾客一）\n2026/"}
+race_after_delayed_response {"pinned":"1001083","detail":"订单\n1001083\n待结算\n下单时间 2026/12/21 09:14:24 · 顾客 顾客一\n指甲剪\n不锈钢 便携 · 个\n¥14.90 × 1\n¥14.90\n毛巾\n70×34cm 纯棉 · 条\n¥24.90 × 1\n¥24.90\n应收金额\n¥39.80\n已扣减可售库存\n处理记录\n已提交订单 （顾客一）\n2026/","hasSettle":true}
+race_assert {"ok":true,"stuck_on_target":true}
+settle_dialog_target {"dialog":true,"text":"确认收款并交付\n\n收款目标已固定：订单 1001083 · 顾客 顾客一 · 应收 ¥39.80。\n\n实收金额\n取消\n确认收款并交付"}
+next_page_cursor {"page2":{"url":"http://127.0.0.1:55523/staff/orders","detail":"订单\n1001083\n待结算\n下单时间 2026/12/21 09:14:24 · 顾客 顾客一\n指甲剪\n不锈钢 便携 · 个\n¥14.90 × 1\n¥14.9","hasSettle":true},"cleared":false,"usedCursor":false}
+filter_clears_cursor {"url":"http://127.0.0.1:55523/staff/orders?status=PENDING","cursorInUrl":false,"rows":8}
+settle_target_before_submit "确认收款并交付\n\n收款目标已固定：订单 1001083 · 顾客 顾客一 · 应收 ¥39.80。\n\n实收金额\n取消\n确认收款并交付"
+settled_via_ui {"msg":["已确认收款并交付"],"detail":"订单\n1001083\n已完成\n下单时间 2026/12/21 09:14:24 · 顾客 顾客一\n指甲剪\n不锈钢 便携 · 个\n¥14.90 × 1\n¥14.90\n毛巾\n70×34cm 纯棉 · 条\n¥24.90 × 1\n¥24.90\n应收"}
+admin_nav_active_style {"text":"数据分析中心","color":"rgb(242, 194, 48)","background":"rgba(0, 0, 0, 0)"}

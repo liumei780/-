@@ -28,7 +28,7 @@ class DeepSeekModelClientTest {
         var body = deepSeek.requestBody(List.of());
         assertEquals("disabled", body.path("thinking").path("type").asText());
         assertEquals("deepseek-v4-pro", body.path("model").asText());
-        assertEquals(3, body.path("tools").size());
+        assertEquals(6, body.path("tools").size());
         assertFalse(other.requestBody(List.of()).has("thinking"));
         assertTrue(deepSeek.configured());
         assertFalse(withoutKey.configured());

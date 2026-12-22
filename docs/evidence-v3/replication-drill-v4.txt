@@ -1,0 +1,9 @@
+baseline: http=200 readPath=DB_REPLICA originDb=REPLICA marker_on_replica=1
+STOP assertion: Replica_SQL_Running=No
+during outage: http=200 readPath=DB_PRIMARY originDb=PRIMARY replica={'enabled': True, 'configured': True, 'available': False, 'usable': False, 'lagSeconds': -1, 'lastError': '', 'usedReplica': False, 'checkedAt': '2026-12-21T12:46:55.621Z'} waited_cycles=4
+assistant DURING outage: http=200 degraded=False tool=countByType dataReadPath=DB_PRIMARY
+finally: START REPLICA SQL_THREAD executed
+RECOVERY assertion: threads_yes=True lag0=True marker_on_replica=1
+after catch-up: http=200 readPath=DB_REPLICA originDb=REPLICA cached=False replica={'enabled': True, 'configured': True, 'available': True, 'usable': True, 'lagSeconds': 0, 'lastError': None, 'usedReplica': True, 'checkedAt': '2026-12-21T12:47:05.621Z'}
+assistant_after: http=200 tool=countByType degraded=False dataReadPath=DB_REPLICA
+PASS: dedicated drill project identity, STOP, fallback, assistant PRIMARY evidence, finally START, catch-up and replica recovery verified

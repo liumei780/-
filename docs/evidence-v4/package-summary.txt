@@ -1,0 +1,17 @@
+{
+  "file": "daily-shop-source.zip",
+  "bytes": 6554355,
+  "files": 440,
+  "sha256": "b39bffaf2b722e5f3c0e3ea846d847ca04c1ec569868b1d61663694eb266ecd3",
+  "no_backups": true,
+  "env_examples": [
+    ".env.demo.example",
+    ".env.example",
+    ".env.lab.example",
+    ".env.v3.example"
+  ],
+  "no_docx_or_patch_tools": true,
+  "no_model_key_leak": true,
+  "has_v4_report": true,
+  "has_25_images": 25
+}

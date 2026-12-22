@@ -211,6 +211,31 @@ log('assistant_multi_product', { text: a3, both: a3.includes('抽纸') && a3.inc
 log('assistant_sales', { text: a4, completed: a4.includes('完成收款'), hasUnits: /件/.test(a4), hasMoney: /元/.test(a4), separateBuy: a4.includes('下单购买行为') })
 await shot('ops-assistant-answers')
 
+// 4b regression: direct events tab preserves date/refresh/back; structured assistant context/hour/category/user/unknown
+await page.goto(`${BASE}/ops?fromDate=2026-12-01&toDate=2026-12-01`, { waitUntil: 'networkidle0' }); await sleep(1000)
+await page.evaluate(() => [...document.querySelectorAll('.ops-tab')].find(b => b.innerText.trim() === '行为明细')?.click()); await sleep(1200)
+const tabUrl = page.url()
+const tabRowsBefore = await page.$$eval('.el-table__body tbody tr', els => els.length)
+await page.reload({ waitUntil: 'networkidle0' }); await sleep(1200)
+const tabAfterReload = { url: page.url(), rows: await page.$$eval('.el-table__body tbody tr', els => els.length), hasDate: page.url().includes('fromDate=2026-12-01') }
+log('events_tab_date_preserved', { urlAfterClick: tabUrl, hasDateOnClick: tabUrl.includes('fromDate=2026-12-01'), rowsBefore: tabRowsBefore, ...tabAfterReload })
+await page.goBack({ waitUntil: 'networkidle0' }).catch(() => {}); await sleep(500)
+// structured filters on events page, assistant asks without explicit date/type/filters
+await page.goto(`${BASE}/ops?tab=events&fromDate=2026-12-01&toDate=2026-12-01&eventType=buy&hour=19&categoryKey=1&subjectKey=1`, { waitUntil: 'networkidle0' }); await sleep(1000)
+await page.click('.assistant-fab'); await sleep(300)
+const a5 = await ask('购买多少次？')
+log('assistant_context_hour_category_user', { text: a5, hasHour: a5.includes('19 时'), hasCategory: a5.includes('纸品'), hasUser: a5.includes('用户：1') || a5.includes('用户 1') })
+await page.goto(`${BASE}/ops?tab=events&fromDate=2026-12-01&toDate=2026-12-01&eventType=cart&itemKey=1`, { waitUntil: 'networkidle0' }); await sleep(1000)
+if (!(await page.$('.assistant-panel'))) { await page.click('.assistant-fab'); await sleep(300) }
+const a6 = await ask('咖啡加购多少次？')
+const a7 = await ask('抽纸和咖啡分别加购多少次？')
+log('assistant_page_product_not_replacing_unknown', { unknown: a6, unknownNotReplaced: a6.includes('未找到') && !a6.includes('抽纸加购'), mixed: a7, mixedMentionsBoth: a7.includes('抽纸') && a7.includes('咖啡') })
+await page.goto(`${BASE}/ops?tab=events&fromDate=2026-12-01&toDate=2026-12-01`, { waitUntil: 'networkidle0' }); await sleep(800)
+if (!(await page.$('.assistant-panel'))) { await page.click('.assistant-fab'); await sleep(300) }
+const a8 = await ask('2026年12月1日哪个分类购买最多？')
+const a9 = await ask('2026年12月14日哪个时段购买最多？')
+log('assistant_category_name_and_empty_peak', { category: a8, hasChineseCategory: /纸品|清洁用品|收纳用品/.test(a8) && !/类目 1|分类 1/.test(a8), empty: a9, noFakePeak: a9.includes('没有') && !a9.includes('00:00-01:00') })
+
 // 5 mobile page checks for records/workbench/ops events
 await page.setViewport({ width: 390, height: 844 }); await sleep(300)
 for (const [name, url] of [['staff-390', '/staff/orders'], ['receipts-390', `/staff/orders/receipts?day=${today}`], ['ops-events-390', '/ops?tab=events']]) {

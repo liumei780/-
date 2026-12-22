@@ -37,11 +37,10 @@ for (kind,name),obj in objects.items():
     for container in spec["containers"]:
         for mount in container.get("volumeMounts",[]):
             assert mount["name"] in volumes
-            if mount["mountPath"] in ("/samples","/data/prepared","/var/lib/mysql"):
+            assert mount["mountPath"] not in ("/samples","/data/prepared"), (name, mount["mountPath"])
+            if mount["mountPath"] == "/var/lib/mysql":
                 pvc = volumes[mount["name"]]["persistentVolumeClaim"]["claimName"]
-                assert pvc == ("mysql-data-pvc" if name=="mysql" else "samples-pvc")
-                if name=="backend":
-                    assert mount["readOnly"]
+                assert name == "mysql" and pvc == "mysql-data-pvc"
         for ref in container.get("envFrom",[]):
             if "configMapRef" in ref:
                 assert ("ConfigMap",ref["configMapRef"]["name"]) in objects
@@ -55,8 +54,26 @@ sql = objects["ConfigMap","mysql-init-sql"]["data"]
 for path in sorted((root/"db/migrations").glob("V*.sql")):
     assert path.read_text(encoding="utf-8-sig").strip() == sql[path.name].strip(), path.name
 params = objects["Secret","app-secret"]["stringData"]
-for label in ["DB","ANALYTICS_DB"]:
-    name = params[label+"_USER"]
-    match = re.search("CREATE USER IF NOT EXISTS '"+name+"'.*?IDENTIFIED BY '([^']+)'",sql["V003__grants.sql"])
-    assert match and match.group(1) == params[label+"_PASSWORD"]
-print(f"PASS offline only: {len(files)} YAML files, {len(objects)} objects. Services, probes, mounts, separate PVCs, credentials and SQL checked. No cluster test.")
+for k in ["DB_USER","DB_PASSWORD","ANALYTICS_DB_USER","ANALYTICS_DB_PASSWORD","REPL_PASSWORD"]:
+    assert k in params and params[k], k
+assert "CREATE USER IF NOT EXISTS '${DB_USER}'" in sql["V999__grants.sh"]
+assert "IDENTIFIED BY '${DB_PASSWORD}'" in sql["V999__grants.sh"]
+assert "IDENTIFIED BY '${ANALYTICS_DB_PASSWORD}'" in sql["V999__grants.sh"]
+assert "CHANGE_ME" not in sql["V003__grants.sql"]
+init_script = root / "ops/mysql/init-grants.sh"
+assert init_script.read_text(encoding="utf-8-sig").strip() == sql.get("V999__grants.sh", "").strip()
+mysql_dep = objects["Deployment","mysql"]["spec"]["template"]["spec"]
+mysql_c = mysql_dep["containers"][0]
+mounts = {m["mountPath"]: m["name"] for m in mysql_c.get("volumeMounts", [])}
+assert mounts.get("/docker-entrypoint-initdb.d") == "init-sql" and mounts.get("/var/lib/mysql") == "data"
+mysql_vols = {v["name"]: v for v in mysql_dep.get("volumes", [])}
+assert mysql_vols["init-sql"]["configMap"]["name"] == "mysql-init-sql"
+assert mysql_vols["data"]["persistentVolumeClaim"]["claimName"] == "mysql-data-pvc"
+assert ("PersistentVolumeClaim","mysql-data-pvc") in objects
+assert ("PersistentVolumeClaim","samples-pvc") not in objects
+env_names = {e["name"] for e in mysql_c.get("env", [])}
+for k in ("MYSQL_ROOT_PASSWORD","DB_USER","DB_PASSWORD","ANALYTICS_DB_USER","ANALYTICS_DB_PASSWORD","REPL_PASSWORD"):
+    assert k in env_names, k
+assert "V999__grants.sh" in sql and "V003__grants.sql" in sql
+assert not any("samples" in (v.get("name","")) or "samples-pvc" in str(v) for v in objects["Deployment","backend"]["spec"]["template"]["spec"].get("volumes", []))
+print(f"PASS offline only: {len(files)} YAML files, {len(objects)} objects. V001-V011, env-driven V003 grants, probes, mounts, credentials checked. No cluster test.")

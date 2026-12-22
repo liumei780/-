@@ -1,0 +1,3 @@
+aio_nr=65519
+aio_max_nr=65536
+drill_replication_v3.py guard requires headroom >= 256; current headroom = max - nr; not run against protected env; no services stopped, no volumes deleted.

@@ -1,0 +1,94 @@
+[
+  {
+    "question": "2026年12月1日咖啡购买高峰在哪个时段？",
+    "tool": null,
+    "answer": "本店未找到商品“咖啡”，请确认商品名称后再查询（例如：抽纸、洗衣液、洗洁精）；不会用页面筛选商品或全店数据替代。",
+    "rows": [],
+    "degraded": false
+  },
+  {
+    "question": "2026年12月1日咖啡每天购买趋势",
+    "tool": null,
+    "answer": "本店未找到商品“咖啡”，请确认商品名称后再查询（例如：抽纸、洗衣液、洗洁精）；不会用页面筛选商品或全店数据替代。",
+    "rows": [],
+    "degraded": false
+  },
+  {
+    "question": "2026年12月1日咖啡购买量排行",
+    "tool": null,
+    "answer": "本店未找到商品“咖啡”，请确认商品名称后再查询（例如：抽纸、洗衣液、洗洁精）；不会用页面筛选商品或全店数据替代。",
+    "rows": [],
+    "degraded": false
+  },
+  {
+    "question": "2026年12月1日哪个分类购买最多？",
+    "tool": "topCategories",
+    "answer": "数据来源：本店行为，统计时间：2026-12-01（北京时间），行为：购买，并列第一：清洁用品（10 次）、个人护理（10 次）。全部类目：清洁用品（10 次）；个人护理（10 次）；纸品（7 次）；收纳用品（6 次）；洗浴用品（4 次）；餐饮器具（4 次）；厨房用品（3 次）；居家日用（3 次）。",
+    "rows": [
+      {
+        "categoryKey": "2",
+        "categoryName": "清洁用品",
+        "count": 10
+      },
+      {
+        "categoryKey": "4",
+        "categoryName": "个人护理",
+        "count": 10
+      },
+      {
+        "categoryKey": "1",
+        "categoryName": "纸品",
+        "count": 7
+      },
+      {
+        "categoryKey": "3",
+        "categoryName": "收纳用品",
+        "count": 6
+      },
+      {
+        "categoryKey": "6",
+        "categoryName": "洗浴用品",
+        "count": 4
+      },
+      {
+        "categoryKey": "7",
+        "categoryName": "餐饮器具",
+        "count": 4
+      },
+      {
+        "categoryKey": "5",
+        "categoryName": "厨房用品",
+        "count": 3
+      },
+      {
+        "categoryKey": "8",
+        "categoryName": "居家日用",
+        "count": 3
+      }
+    ],
+    "degraded": false
+  },
+  {
+    "question": "2026年12月1日购买量最多的三个商品",
+    "tool": "topProducts",
+    "answer": "数据来源：本店行为，统计时间：2026-12-01（北京时间），行为：购买，按行为次数排行（购买=下单商品行事件，非实售件数，实售请查询完成销量），前 3：牙膏（6 次）；抽纸（5 次）；洗洁精（4 次）。",
+    "rows": [
+      {
+        "itemKey": "20",
+        "count": 6,
+        "productName": "牙膏"
+      },
+      {
+        "itemKey": "1",
+        "count": 5,
+        "productName": "抽纸"
+      },
+      {
+        "itemKey": "9",
+        "count": 4,
+        "productName": "洗洁精"
+      }
+    ],
+    "degraded": false
+  }
+]

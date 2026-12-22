@@ -1,10 +1,10 @@
-manifest ok: 411 files; backups=0; actual env=0; allowed env=['.env.demo.example', '.env.example', '.env.lab.example']
+manifest ok: 418 files; backups=0; actual env=0; allowed env=['.env.demo.example', '.env.example', '.env.lab.example', '.env.v3.example']
 .env.demo.example
 .env.example
 .env.lab.example
+.env.v3.example
 .gitattributes
 .gitignore
-7.课程设计报告（模板）.docx
 DEPLOYMENT.md
 README.md
 docker-compose.yml
@@ -12,9 +12,6 @@ start.ps1
 start.sh
 stop.ps1
 stop.sh
-~$级数据库技术与应用》-期末综合项目评分标准.docx
-《高级数据库技术与应用》-期末综合项目评分标准.docx
-基于 MySQL 的日用百货店订单管理与购物行为分析系统-开发设计报告.docx
 .claude/settings.local.json
 backend/.dockerignore
 backend/Dockerfile
@@ -134,15 +131,30 @@ docs/ui-buyer.png
 docs/ui-ops.png
 docs/ui-staff.png
 docs/v2-isolated-remediation-20261221.md
+docs/archive/README-legacy.md
 docs/evidence-v3/REPORT.md
+docs/evidence-v3/browser-check-smoke.txt
 docs/evidence-v3/browser-check.txt
+docs/evidence-v3/concurrency-drill-v3.txt
 docs/evidence-v3/concurrency-drill.txt
+docs/evidence-v3/deep-pagination-smoke.txt
+docs/evidence-v3/deep-pagination.txt
 docs/evidence-v3/experiments.txt
+docs/evidence-v3/generator-guard.txt
+docs/evidence-v3/legacy-migration-fixed.json
 docs/evidence-v3/legacy-migration.json
+docs/evidence-v3/migration-patch-clone.txt
+docs/evidence-v3/model-real-latest.json
+docs/evidence-v3/model-real.json
+docs/evidence-v3/model-real.md
 docs/evidence-v3/package-check.txt
 docs/evidence-v3/pitr-drill.txt
+docs/evidence-v3/replication-fallback-v3.txt
 docs/evidence-v3/replication-fallback.txt
 docs/evidence-v3/sample-validation.txt
+docs/evidence-v3/smoke-deploy.txt
+docs/evidence-v3/smoke-deploy.txt.validation
+docs/evidence-v3/smoke-sample-validation.txt
 docs/evidence-v3/browser/browser-v3.json
 docs/evidence-v3/browser/buyer-orders-page2.png
 docs/evidence-v3/browser/login.png
@@ -346,6 +358,7 @@ ops/k8s/08-frontend.yaml
 ops/k8s/09-ingress-optional.yaml
 ops/k8s/README.md
 ops/k8s/static-check.txt
+ops/mysql/init-grants.sh
 ops/mysql/init-replication-container.sh
 ops/mysql/lag_drill.sh
 ops/mysql/setup-replication.ps1
@@ -362,21 +375,20 @@ scripts/generate_shop_history.py
 scripts/index_experiments.py
 scripts/lab_guard.py
 scripts/lab_guard.sh
-scripts/lab_reset.sh
-scripts/lab_reset.sql
 scripts/migrate_legacy_order.py
 scripts/mock_model_server.py
 scripts/package_source.py
+scripts/patch_legacy_movement_fields.py
 scripts/project-env.ps1
 scripts/recovery_live_drill.py
 scripts/requirements.txt
 scripts/run-dev.ps1
 scripts/run-lab.ps1
-scripts/sample_tianchi.py
 scripts/verify_analytics_fallback.py
 scripts/verify_assistant.py
 scripts/verify_b2_cache_recovery.py
 scripts/verify_baseline.py
+scripts/verify_deep_pagination_v3.py
 scripts/verify_m2.py
 scripts/verify_p0_fixes.py
 scripts/verify_read_routing.py
@@ -400,18 +412,13 @@ tools/gen_catalog_assets.py
 tools/gen_fallback_images.py
 tools/package-lock.json
 tools/package.json
-tools/patch_assistant_product.py
-tools/patch_assistant_v3.py
-tools/patch_demo_v2.py
-tools/patch_gen_v2.py
-tools/patch_order_paging.py
 tools/puppeteer-config.json
 tools/redesign_browser_check.mjs
 tools/screenshot.mjs
 tools/v3_browser_check.mjs
 data/raw/README.md
-manifest ok: 412 files; backups=0; actual env=0; allowed env=['.env.demo.example', '.env.example', '.env.lab.example']
-archive verified: 412 files, no backups or actual env files
-archive verified: 412 files, no backups or actual env files
-packaged 412 files -> D:\高级数据库\高级数据库\大作业项目\daily-shop-source.zip (5.91 MB)
+manifest ok: 418 files; backups=0; actual env=0; allowed env=['.env.demo.example', '.env.example', '.env.lab.example', '.env.v3.example']
+archive verified: 418 files, no backups or actual env files
+archive verified: 418 files, no backups or actual env files
+packaged 418 files -> D:\高级数据库\高级数据库\大作业项目\daily-shop-source.zip (5.72 MB)
 excluded: backups/, actual .env*, data/raw/*.csv, *.zip, node_modules, target, dist, logs, temp files

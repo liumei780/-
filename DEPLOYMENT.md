@@ -8,7 +8,7 @@
 - `frontend/`：Vue 3 前端（商品、购物车、我的订单、店员工作台/独立记录页/库存、数据分析中心、数据AI助手）。
 - `db/migrations/V001`–`V011`：正式数据库迁移（全新库启动时按文件名顺序自动执行）。
 - `docker-compose.yml`：MySQL 主从、Redis、初始化任务、前后端、可选恢复实例。
-- `.env.example`、`.env.lab.example`、`.env.demo.example`：脱敏环境示例（禁止把实际 `.env*` 提交到 git）。
+- `.env.v3.example`、`.env.example`、`.env.lab.example`、`.env.demo.example`：脱敏环境模板（V3 隔离环境推荐复制 `.env.v3.example`；禁止把实际 `.env*` 提交到 git 或打包）。
 - `scripts/`：实验室守卫、验证脚本、数据生成器 v3、旧单迁移、数据库实验与演练脚本。
 - `docs/evidence-v3/REPORT.md`：本轮实测结果、证据索引与未验证项。
 
@@ -20,8 +20,8 @@
 
 ## 3. 首次部署（全新空卷）
 
-1. 准备配置：复制一份环境示例为 `.env`（例如 `cp .env.example .env`，演示环境可 `cp .env.demo.example .env`）。
-2. 修改 `.env` 中的项目名、端口、数据库密码与 `JWT_SECRET`。**注意**：全新库首次初始化时 `db/migrations/V003__grants.sql` 与 Compose 默认使用 `CHANGE_ME_BEFORE_USE` 占位口令；若要更换数据库口令，请在首次启动前同时修改 `V003__grants.sql` 中三个账号口令、Compose/应用配置及 `.env`，保证一致。密码只在本地 `.env` 保存。
+1. 准备配置：复制一份脱敏模板为本地 `.env`（例如 `cp .env.v3.example .env`；V3 模板使用独立项目名/端口/卷与占位口令）。
+2. 在本地 `.env` 修改项目名、端口、数据库密码与 `JWT_SECRET`。首次初始化账号由 `ops/mysql/init-grants.sh` 从 `.env` 的 `DB_USER/DB_PASSWORD/ANALYTICS_DB_USER/ANALYTICS_DB_PASSWORD/REPL_PASSWORD` 统一创建并授权，无需也不应修改静态 SQL 或把真实口令写回源码；`V003__grants.sql` 为只读说明模板。密码与（如启用的）`MODEL_API_KEY` 仅保存在未跟踪的本地环境文件，不进入源码、日志、截图或压缩包。
 3. 启动完整栈（首次会初始化 MySQL 并建立一主一从）：
 
    ```bash
@@ -97,6 +97,6 @@ python scripts/generate_shop_history.py \
 
 ## 8. 已知边界
 
-- 旧淘宝/外部导入模块已从源码、配置与 Compose 挂载中移除；旧环境运行中的旧容器需重启新镜像后才生效。
+- 旧淘宝/外部导入模块已从源码、配置与 Compose 挂载中移除；K8s 静态清单也不再挂载旧 samples-pvc / sample-loader / data/prepared，本店数据保存在 MySQL 持久卷并通过 Service 读取（仅静态校验，未部署真实集群）。旧环境运行中的旧容器需重启新镜像后才生效。
 - 真实大模型、25 款实拍图片替换、Kubernetes 真实集群部署尚未完成/未验证。
 - 模拟数据仅用于课程演示与压力/一致性验证。

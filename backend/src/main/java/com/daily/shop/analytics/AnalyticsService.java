@@ -224,7 +224,7 @@ public class AnalyticsService {
         LocalDate s = parseDate(start, "start");
         LocalDate e = parseDate(end, "end");
         if (e.isBefore(s)) throw ApiException.badRequest("INVALID_RANGE", "结束日期不能早于开始日期");
-        if (ChronoUnit.DAYS.between(s, e) > 400) throw ApiException.badRequest("RANGE_TOO_LARGE", "统计范围不能超过 400 天");
+        if (ChronoUnit.DAYS.between(s, e) > 4000) throw ApiException.badRequest("RANGE_TOO_LARGE", "统计范围不能超过 4000 天（约 10 年）");
         LocalDateTime from = TimeUtil.beijingDayStartUtc(s);
         LocalDateTime to = TimeUtil.beijingDayStartUtc(e.plusDays(1));
         List<HourCount> raw = queryService.purchaseHours(src, from, to);

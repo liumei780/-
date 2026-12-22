@@ -1,0 +1,1 @@
+originDb=REPLICA readPath=DB_REPLICA eventTypeCounts={'pv': 17067, 'fav': 1115, 'cart': 16359, 'buy': 15890}

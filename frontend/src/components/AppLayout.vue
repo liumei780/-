@@ -65,7 +65,8 @@ function onCommand(c) { if (c === 'logout') { clearAuth(); router.push('/login')
 .nav { flex: 1; border-bottom: none !important; background: transparent !important; }
 .nav :deep(.el-menu-item) { font-weight: 700; font-size: 15px; color: var(--charcoal); border-bottom-color: var(--yellow) !important; }
 .admin .nav :deep(.el-menu-item) { color: #E8E6E1; }
-.admin .nav :deep(.el-menu-item.is-active) { color: var(--yellow); background: transparent !important; border-bottom: 3px solid var(--yellow) !important; }
+.admin .nav :deep(.el-menu-item.is-active) { color: var(--yellow) !important; background: transparent !important; border-bottom: 3px solid var(--yellow) !important; }
+.admin .nav :deep(.el-menu-item:hover), .admin .nav :deep(.el-menu-item:focus) { color: var(--yellow) !important; background: transparent !important; }
 .admin .nav :deep(.el-menu-item), .nav :deep(.el-menu-item) { background: transparent !important; }
 .user-name { cursor: pointer; display: flex; align-items: center; gap: 4px; font-weight: 600; color: var(--charcoal); }
 .admin .user-name { color: #fff; }

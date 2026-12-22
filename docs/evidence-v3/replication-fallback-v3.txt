@@ -1,0 +1,5 @@
+baseline: http=200 readPath=DB_REPLICA originDb=REPLICA cached=False replica={'enabled': True, 'configured': True, 'available': True, 'usable': True, 'lagSeconds': 0, 'lastError': None, 'usedReplica': True, 'checkedAt': '2026-12-21T10:47:57.154Z'}
+after STOP REPLICA SQL_THREAD: http=200 readPath=DB_PRIMARY originDb=PRIMARY cached=False replica={'enabled': True, 'configured': True, 'available': False, 'usable': False, 'lagSeconds': -1, 'lastError': '', 'usedReplica': False, 'checkedAt': '2026-12-21T10:48:07.156Z'} waited_cycles=3
+assistant DURING replica outage: http=200 degraded=False tool=countByType dataReadPath=DB_PRIMARY
+after catch-up/read-from-replica: http=200 readPath=DB_REPLICA originDb=REPLICA cached=False replica={'enabled': True, 'configured': True, 'available': True, 'usable': True, 'lagSeconds': 0, 'lastError': None, 'usedReplica': True, 'checkedAt': '2026-12-21T10:49:27.304Z'}
+assistant_after: http=200 tool=countByType degraded=False

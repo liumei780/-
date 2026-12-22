@@ -1,0 +1,33 @@
+== fresh extraction smoke deploy: package from daily-shop-source.zip ==
+project=daily-shop-v4final ports=5828/5829/58395/55463
+day 30/30 2026-12-12 orders_seq=1000 elapsed=5.6s
+history batch SMOKE1K-V3 SUCCESS orders=1000 netInventoryZero=true
+demo batch SUCCESS orders=84 counts={'COMPLETED': 56, 'CANCELLED': 20, 'PENDING': 8}
+{"legacyOrderId": 24, "itemMappings": [[35, 1508]], "historyMappings": [[30, 2161], [31, 2162]], "movementMappings": [[42, 2352], [43, 2353]], "eventMappings": [[1900612, 5347], [1900613, 5348], [1900614, 5349], [1900615
+timing_orders_before_any_user_reg: ((0,),)
+timing_behavior_before_user_reg: ((0,),)
+timing_receipt_before_actor_reg: ((0,),)
+timing_demo_accounts: ((1, 'buyer_a', datetime.datetime(2017, 1, 1, 0, 0)), (2, 'buyer_b', datetime.datetime(2017, 1, 1, 0, 0)), (3, 'clerk', datetime.datetime(2017, 1, 1, 0, 0)), (4, 'ops', datetime.datetime(2017, 1, 1, 0, 0)), (5, 'hist_clerk_01', datetime.datetime(2017, 1, 1, 0, 0)))
+history_net_change_nonzero_products: ((0,),)
+history_net_change_range: ((Decimal('0'), Decimal('0')),)
+movement_bad_jumps: ((0,),)
+inventory_mismatch_last_balance: ((0,),)
+SQL case=no_filter offset=540 rows=20 identical=True old_median_ms=3.04 candidate_median_ms=3.82 first=1000545 last=1000526
+SQL case=status_completed offset=420 rows=20 identical=True old_median_ms=4.35 candidate_median_ms=5.13 first=1000594 last=1000574
+SQL case=recent_created offset=270 rows=20 identical=True old_median_ms=4.93 candidate_median_ms=3.73 first=1000815 last=1000796
+API deep jump page=27 offset=540 status=200 rows=20 order_matches_sql=True times_ms=[92.36, 34.4, 10.62, 10.01] median_ms=22.51
+API cursor continuation from page24999 nextCursor: status=200 rows=20 matches_target_page_ids=True times_ms=[26.0, 18.6, 11.02, 31.32] median_ms=22.3
+written D:\高级数据库\高级数据库\大作业项目\docs\evidence-v3\deep-pagination-smoke.txt
+run daily_shop_smoke_idx_185523_r1: busy_day=2026-11-28 receipts=((37, Decimal('1372.70')),) before_ms=1.51 after_ms=1.19 dateFn before_ms=1.42 after_ms=2.02 same=True
+run daily_shop_smoke_idx_185523_r2: busy_day=2026-11-28 receipts=((37, Decimal('1372.70')),) before_ms=1.21 after_ms=1.03 dateFn before_ms=1.44 after_ms=2.08 same=True
+PASS: 2 independent runs produced identical logical results
+written D:\高级数据库\交付验收\v4final-smoke-20261221\evidence\v3-experiments.txt
+imports_status=404
+events_tab_date_preserved {"urlAfterClick":"http://127.0.0.1:55463/ops?tab=events&fromDate=2026-12-01&toDate=2026-12-01","hasDateOnClick":true,"rowsBefore":20,"url":"http://127.0.0.1:55463/ops?tab=events&fromDate=2026-12-01&toDate=2026-12-01","rows":20,"hasDate":true}
+assistant_context_hour_category_user {"text":"数据来源：本店行为，统计时间：2026-12-01（北京时间），行为：购买，分类：纸品，用户：1，19 时时段：购买 0 次。","hasHour":true,"hasCategory":true,"hasUser":true}
+assistant_page_product_not_replacing_unknown {"unknown":"本店未找到商品“咖啡”，请确认商品名称后再查询（例如：抽纸、洗衣液、洗洁精）；不会用页面筛选商品或全店数据替代。","unknownNotReplaced":true,"mixed":"2026-12-01，行为：加购（北京时间）本店行为中，抽纸加购 5 次；全店加购 51 次。；另未找到商品“咖啡”，请确认名称（未用其他商品或全店替代）","mixedMentionsBoth":true}
+assistant_category_name_and_empty_peak {"category":"数据来源：本店行为，统计时间：2026-12-01（北京时间），行为：购买，热门类目前 1：清洁用品（10 次）。","hasChineseCategory":true,"empty":"数据来源：本店行为，统计时间：2026-12-14（北京时间），行为：购买，统计时间内没有购买记录，无法计算高峰时段。","noFakePeak":true}
+overflow_staff-390 {"overflow":false,"sw":390,"iw":390}
+overflow_receipts-390 {"overflow":false,"sw":390,"iw":390}
+overflow_ops-events-390 {"overflow":false,"sw":390,"iw":390}
+page_errors []

@@ -290,10 +290,15 @@
   <select id="listBuyerOrdersPage" resultMap="orderRow">
     SELECT <include refid="orderBaseColumns"/>,
       (SELECT COUNT(*) FROM order_item oi WHERE oi.order_id = o.id) AS item_count
-    FROM shop_order o JOIN app_user u ON u.id = o.buyer_id
-    WHERE o.buyer_id = #{buyerId}
-    ORDER BY o.created_at DESC, o.id DESC
-    LIMIT #{limit} OFFSET #{offset}
+    FROM (
+      SELECT o.id, o.created_at FROM shop_order o
+      WHERE o.buyer_id = #{buyerId}
+      ORDER BY o.created_at DESC, o.id DESC
+      LIMIT #{limit} OFFSET #{offset}
+    ) page_ids
+    JOIN shop_order o ON o.id = page_ids.id
+    JOIN app_user u ON u.id = o.buyer_id
+    ORDER BY page_ids.created_at DESC, page_ids.id DESC
   </select>
   <select id="countBuyerOrders" resultType="long">
     SELECT COUNT(*) FROM shop_order o WHERE o.buyer_id = #{buyerId}
@@ -301,15 +306,24 @@
   <select id="listStaffOrdersPage" resultMap="orderRow">
     SELECT <include refid="orderBaseColumns"/>,
       (SELECT COUNT(*) FROM order_item oi WHERE oi.order_id = o.id) AS item_count
-    FROM shop_order o JOIN app_user u ON u.id = o.buyer_id
-    <where>
-      <if test="status != null">AND o.status = #{status}</if>
-      <if test="from != null">AND o.created_at &gt;= #{from}</if>
-      <if test="to != null">AND o.created_at &lt; #{to}</if>
-      <if test="keywordId != null">AND o.id = #{keywordId}</if>
-    </where>
-    ORDER BY o.created_at DESC, o.id DESC
-    LIMIT #{limit} OFFSET #{offset}
+    FROM (
+      SELECT o.id, o.created_at
+      FROM shop_order o
+      <where>
+        <if test="status != null">AND o.status = #{status}</if>
+        <if test="from != null">AND o.created_at &gt;= #{from}</if>
+        <if test="to != null">AND o.created_at &lt; #{to}</if>
+        <if test="keywordId != null">AND o.id = #{keywordId}</if>
+        <if test="cursorCreatedAt != null">
+          AND (o.created_at &lt; #{cursorCreatedAt} OR (o.created_at = #{cursorCreatedAt} AND o.id &lt; #{cursorId}))
+        </if>
+      </where>
+      ORDER BY o.created_at DESC, o.id DESC
+      LIMIT #{limit} OFFSET #{offset}
+    ) page_ids
+    JOIN shop_order o ON o.id = page_ids.id
+    JOIN app_user u ON u.id = o.buyer_id
+    ORDER BY page_ids.created_at DESC, page_ids.id DESC
   </select>
   <select id="countStaffOrders" resultType="long">
     SELECT COUNT(*) FROM shop_order o

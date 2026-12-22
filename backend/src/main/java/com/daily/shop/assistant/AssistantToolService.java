@@ -56,11 +56,28 @@ public class AssistantToolService {
         if (!from.isBefore(to)) {
             throw ApiException.badRequest("INVALID_RANGE", "时间范围必须左闭右开");
         }
-        if (ChronoUnit.DAYS.between(TimeUtil.beijingDate(from), TimeUtil.beijingDate(to)) > 400) {
-            throw ApiException.badRequest("RANGE_TOO_LARGE", "统计窗口不能超过 400 天");
+        if (ChronoUnit.DAYS.between(TimeUtil.beijingDate(from), TimeUtil.beijingDate(to)) > 4000) {
+            throw ApiException.badRequest("RANGE_TOO_LARGE", "统计窗口不能超过 4000 天（约 10 年）");
         }
         String type = stringArg(args, "type");
         String itemKey = stringArg(args, "itemKey");
+        if (itemKey != null && !itemKey.isBlank()) {
+            itemKey = itemKey.trim();
+            if (!itemKey.chars().allMatch(Character::isDigit)) throw ApiException.badRequest("INVALID_ITEM_KEY", "itemKey 必须是商品编号（数字），请使用商品目录中的 id");
+        } else { itemKey = null; }
+        String categoryKey = stringArg(args, "categoryKey");
+        if (categoryKey != null && !categoryKey.isBlank()) {
+            categoryKey = categoryKey.trim();
+            if (!categoryKey.chars().allMatch(Character::isDigit)) throw ApiException.badRequest("INVALID_CATEGORY_KEY", "categoryKey 必须是分类编号（数字）");
+        } else { categoryKey = null; }
+        String subjectKey = stringArg(args, "subjectKey");
+        boolean distinctSubject = Boolean.TRUE.equals(args.get("distinctSubject"));
+        Integer hour = null;
+        if (args.get("hour") != null && !String.valueOf(args.get("hour")).isBlank()) {
+            try { hour = Integer.parseInt(String.valueOf(args.get("hour"))); }
+            catch (NumberFormatException e) { throw ApiException.badRequest("INVALID_HOUR", "hour 必须为 0-23 整数"); }
+            if (hour < 0 || hour > 23) throw ApiException.badRequest("INVALID_HOUR", "hour 必须为 0-23 整数");
+        }
         if (type != null && !TYPES.contains(type)) {
             throw ApiException.badRequest("INVALID_TYPE", "type 仅支持 pv/fav/cart/buy");
         }
@@ -80,15 +97,19 @@ public class AssistantToolService {
         filters.put("from", TimeUtil.formatUtc(from));
         filters.put("to", TimeUtil.formatUtc(to));
         filters.put("type", type);
-        if (itemKey != null) {
-            filters.put("itemKey", itemKey);
-        }
-        if ("topCategories".equals(tool)) {
+        if (itemKey != null) filters.put("itemKey", itemKey);
+        if (categoryKey != null && !categoryKey.isBlank()) filters.put("categoryKey", categoryKey);
+        if (subjectKey != null && !subjectKey.isBlank()) filters.put("subjectKey", subjectKey);
+        if (hour != null) filters.put("hour", hour);
+        if (distinctSubject) filters.put("distinctSubject", true);
+        if ("topCategories".equals(tool) || "topProducts".equals(tool)) {
             filters.put("topK", topK);
         }
 
+        String route = ("completedSales".equals(tool) || !replicaHealth.isReplicaUsable()) ? "DB_PRIMARY" : "DB_REPLICA";
+        filters.put("dataReadPath", route);
         return switch (tool) {
-            case "countByType" -> countByType(source, from, to, type, itemKey, filters);
+            case "countByType" -> countByType(source, from, to, type, itemKey, distinctSubject, filters);
             case "trendByDay" -> trendByDay(source, from, to, type, itemKey, filters);
             case "topCategories" -> topCategories(source, from, to, type, itemKey, topK, filters);
             case "topProducts" -> topProducts(source, from, to, type, itemKey, topK, filters);
@@ -99,19 +120,17 @@ public class AssistantToolService {
     }
 
     private ToolExecution countByType(String source, LocalDateTime from, LocalDateTime to,
-                                      String type, String itemKey, Map<String, Object> filters) {
+                                      String type, String itemKey, boolean distinctSubject, Map<String, Object> filters) {
         StringBuilder sql = new StringBuilder(
-                "SELECT event_type, COUNT(*) AS cnt FROM behavior_event "
+                "SELECT event_type, COUNT(" + (distinctSubject ? "DISTINCT subject_key" : "*") + ") AS cnt FROM behavior_event "
                         + "WHERE source = ? AND event_at >= ? AND event_at < ?");
         List<Object> params = new ArrayList<>(List.of(source, from, to));
         if (type != null) {
             sql.append(" AND event_type = ?");
             params.add(type);
         }
-        if (itemKey != null) {
-            sql.append(" AND item_key = ?");
-            params.add(itemKey);
-        }
+        if (itemKey != null) { sql.append(" AND item_key = ?"); params.add(itemKey); }
+        appendBehaviorFilters(sql, params, filters);
         sql.append(" GROUP BY event_type ORDER BY event_type");
         List<Map<String, Object>> raw = query(sql.toString(), params.toArray());
         Map<String, Long> counts = new LinkedHashMap<>();
@@ -143,10 +162,8 @@ public class AssistantToolService {
             sql.append(" AND event_type = ?");
             params.add(type);
         }
-        if (itemKey != null) {
-            sql.append(" AND item_key = ?");
-            params.add(itemKey);
-        }
+        if (itemKey != null) { sql.append(" AND item_key = ?"); params.add(itemKey); }
+        appendBehaviorFilters(sql, params, filters);
         sql.append(" GROUP BY stat_date, event_type ORDER BY stat_date, event_type");
         List<Map<String, Object>> raw = query(sql.toString(), params.toArray());
         Map<String, Map<String, Long>> byDate = new LinkedHashMap<>();
@@ -177,7 +194,7 @@ public class AssistantToolService {
     private ToolExecution topCategories(String source, LocalDateTime from, LocalDateTime to,
                                         String type, String itemKey, int topK, Map<String, Object> filters) {
         StringBuilder sql = new StringBuilder(
-                "SELECT category_key, COUNT(*) AS cnt FROM behavior_event "
+                "SELECT category_key, (SELECT c.name FROM category c WHERE c.id = CAST(behavior_event.category_key AS UNSIGNED)) AS category_name, COUNT(*) AS cnt FROM behavior_event "
                 + "WHERE source = ? AND event_at >= ? AND event_at < ? "
                 + "AND category_key IS NOT NULL ");
         List<Object> params = new ArrayList<>(List.of(source, from, to));
@@ -195,6 +212,7 @@ public class AssistantToolService {
         List<Map<String, Object>> rows = raw.stream().map(r -> {
             Map<String, Object> row = new LinkedHashMap<>();
             row.put("categoryKey", String.valueOf(r.get("category_key")));
+            row.put("categoryName", r.get("category_name") == null ? null : String.valueOf(r.get("category_name")));
             row.put("count", ((Number) r.get("cnt")).longValue());
             return row;
         }).toList();
@@ -209,6 +227,7 @@ public class AssistantToolService {
         List<Object> params = new ArrayList<>(List.of(source, from, to));
         if (type != null) { sql.append("AND event_type = ? "); params.add(type); }
         if (itemKey != null) { sql.append("AND item_key = ? "); params.add(itemKey); }
+        appendBehaviorFilters(sql, params, filters);
         sql.append("GROUP BY item_key ORDER BY cnt DESC, item_key ASC LIMIT ?");
         params.add(topK);
         List<Map<String, Object>> raw = query(sql.toString(), params.toArray());
@@ -225,21 +244,32 @@ public class AssistantToolService {
 
     private ToolExecution completedSales(LocalDateTime from, LocalDateTime to, String itemKey, int topK,
                                          boolean ranking, Map<String, Object> filters) {
+        if (filters.get("subjectKey") != null) {
+            throw ApiException.badRequest("UNSUPPORTED_FILTER", "完成销量暂不支持按顾客筛选，请先清除用户筛选");
+        }
         StringBuilder sql = new StringBuilder(
                 "SELECT i.product_id, COUNT(*) AS settled_lines, SUM(i.qty) AS sold_units, "
                         + "SUM(i.unit_price * i.qty) AS sales_amount "
                         + "FROM shop_order o JOIN order_item i ON i.order_id = o.id "
+                        + (filters.get("categoryKey") != null ? "JOIN product p ON p.id = i.product_id " : "")
                         + "WHERE o.status = 'COMPLETED' AND o.settled_by IS NOT NULL "
                         + "AND o.settled_amount = o.total_amount AND o.settled_at IS NOT NULL "
                         + "AND o.settled_at >= ? AND o.settled_at < ? ");
         List<Object> params = new ArrayList<>(List.of(from, to));
         if (itemKey != null) { sql.append("AND i.product_id = ? "); params.add(Long.parseLong(itemKey)); }
+        if (filters.get("categoryKey") != null) { sql.append("AND p.category_id = ? "); params.add(Long.parseLong(String.valueOf(filters.get("categoryKey")))); }
+        if (filters.get("hour") != null) { sql.append("AND HOUR(DATE_ADD(o.settled_at, INTERVAL 8 HOUR)) = ? "); params.add(filters.get("hour")); }
         sql.append("GROUP BY i.product_id ORDER BY sold_units DESC, i.product_id ASC ");
         String behaviorSql = "SELECT item_key, COUNT(*) AS cnt FROM behavior_event WHERE source = 'LIVE' "
                 + "AND event_type = 'buy' AND event_at >= ? AND event_at < ?"
-                + (itemKey != null ? " AND item_key = ?" : "") + " GROUP BY item_key";
+                + (itemKey != null ? " AND item_key = ?" : "")
+                + (filters.get("categoryKey") != null ? " AND category_key = ?" : "")
+                + (filters.get("hour") != null ? " AND HOUR(DATE_ADD(event_at, INTERVAL 8 HOUR)) = ?" : "")
+                + " GROUP BY item_key";
         List<Object> behaviorParams = new ArrayList<>(List.of(from, to));
         if (itemKey != null) behaviorParams.add(itemKey);
+        if (filters.get("categoryKey") != null) behaviorParams.add(filters.get("categoryKey"));
+        if (filters.get("hour") != null) behaviorParams.add(filters.get("hour"));
         Map<String, Long> buyEvents = new LinkedHashMap<>();
         try {
             for (Map<String, Object> b : query(behaviorSql, behaviorParams.toArray())) {
@@ -284,6 +314,7 @@ public class AssistantToolService {
         List<Object> params = new ArrayList<>(List.of(source, from, to));
         if (type != null) { sql.append("AND event_type = ? "); params.add(type); }
         if (itemKey != null) { sql.append("AND item_key = ? "); params.add(itemKey); }
+        appendBehaviorFilters(sql, params, filters);
         sql.append("GROUP BY h ORDER BY h");
         List<Map<String, Object>> raw = query(sql.toString(), params.toArray());
         Map<Integer, Long> byHour = new LinkedHashMap<>();
@@ -301,10 +332,19 @@ public class AssistantToolService {
             row.put("count", e.getValue());
             rows.add(row);
         }
+        List<Integer> peakHours = new ArrayList<>();
+        if (peak > 0) for (int h = 0; h < 24; h++) if (byHour.get(h) == peak) peakHours.add(h);
         filters.put("total", total);
         filters.put("peakHour", peakHour);
         filters.put("peakCount", peak);
+        filters.put("peakHours", peakHours);
         return new ToolExecution("purchasePeaks", filters, rows, sql.toString(), params);
+    }
+
+    private static void appendBehaviorFilters(StringBuilder sql, List<Object> params, Map<String, Object> filters) {
+        if (filters.get("categoryKey") != null) { sql.append(" AND category_key = ?"); params.add(filters.get("categoryKey")); }
+        if (filters.get("subjectKey") != null) { sql.append(" AND subject_key = ?"); params.add(filters.get("subjectKey")); }
+        if (filters.get("hour") != null) { sql.append(" AND HOUR(DATE_ADD(event_at, INTERVAL 8 HOUR)) = ?"); params.add(filters.get("hour")); }
     }
 
     private List<Map<String, Object>> query(String sql, Object[] params) {

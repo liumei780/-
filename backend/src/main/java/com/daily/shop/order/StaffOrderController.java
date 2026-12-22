@@ -31,9 +31,10 @@ public class StaffOrderController {
             @RequestParam(required = false) String from,
             @RequestParam(required = false) String to,
             @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String cursor,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit) {
-        return ApiResponse.ok(orderService.listStaffPage(status, from, to, keyword, page, limit));
+        return ApiResponse.ok(orderService.listStaffPage(status, from, to, keyword, cursor, page, limit));
     }
 
     @GetMapping("/summary")
@@ -47,6 +48,7 @@ public class StaffOrderController {
     public ApiResponse<Map<String, Object>> records(@RequestParam String scope,
             @RequestParam(required = false) String day,
             @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String cursor,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit) {
         return ApiResponse.ok(orderService.staffRecords(scope, day, keyword, page, limit));
@@ -57,6 +59,7 @@ public class StaffOrderController {
     public ApiResponse<Map<String, Object>> receipts(
             @RequestParam(required = false) String day,
             @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String cursor,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int limit) {
         return ApiResponse.ok(orderService.staffReceipts(day, keyword, page, limit));

@@ -60,25 +60,27 @@ public class OrderService {
         if (page < 0) throw ApiException.badRequest("INVALID_PAGE", "page 不能为负数");
         int lim = Math.max(1, Math.min(limit <= 0 ? 20 : limit, 100));
         int p = Math.max(0, page);
-        List<OrderSummary> items = orderMapper.listBuyerOrdersPage(buyerId, lim, p * lim)
+        List<OrderSummary> fetched = orderMapper.listBuyerOrdersPage(buyerId, lim + 1, p * lim)
                 .stream().map(OrderService::toSummary).toList();
+        boolean hasMore = fetched.size() > lim;
+        List<OrderSummary> items = hasMore ? new ArrayList<>(fetched.subList(0, lim)) : fetched;
         long total = orderMapper.countBuyerOrders(buyerId);
         Map<String, Object> res = new LinkedHashMap<>();
         res.put("items", items);
         res.put("totalCount", total);
         res.put("page", p);
         res.put("limit", lim);
-        res.put("nextCursor", cursorOf(items, p * lim, total));
+        res.put("nextCursor", cursorOf(items, hasMore));
         return res;
     }
 
-    private static String cursorOf(List<OrderSummary> items, int offset, long total) {
-        if (items.isEmpty() || offset + items.size() >= total) return null;
+    private static String cursorOf(List<OrderSummary> items, boolean hasMore) {
+        if (!hasMore || items.isEmpty()) return null;
         OrderSummary last = items.get(items.size() - 1);
         return last.createdAt() + "|" + last.id();
     }
 
-    public Map<String, Object> listStaffPage(String status, String from, String to, String keyword, int page, int limit) {
+    public Map<String, Object> listStaffPage(String status, String from, String to, String keyword, String cursor, int page, int limit) {
         if (status != null && !status.isBlank()
                 && !Set.of("PENDING", "COMPLETED", "CANCELLED").contains(status)) {
             throw ApiException.badRequest("INVALID_STATUS", "status 仅支持 PENDING/COMPLETED/CANCELLED");
@@ -98,11 +100,29 @@ public class OrderService {
             res.put("items", List.of()); res.put("totalCount", 0); res.put("page", p); res.put("limit", lim);
             res.put("nextCursor", null); return res;
         }
-        List<OrderSummary> items = orderMapper.listStaffOrdersPage(st, fromUtc, toUtc, keywordId, lim, p * lim)
+        LocalDateTime cursorAt = null; Long cursorRowId = null;
+        if (cursor != null && !cursor.isBlank()) {
+            String[] parts = cursor.split("\\|", 2);
+            if (parts.length == 2) {
+                try {
+                    cursorAt = TimeUtil.parseUtc(parts[0]);
+                    cursorRowId = Long.parseLong(parts[1]);
+                } catch (RuntimeException e) {
+                    throw ApiException.badRequest("INVALID_CURSOR", "cursor 格式无效");
+                }
+            } else {
+                throw ApiException.badRequest("INVALID_CURSOR", "cursor 格式无效");
+            }
+        }
+        int effectiveOffset = cursorAt != null ? 0 : p * lim;
+        List<OrderSummary> fetched = orderMapper.listStaffOrdersPage(st, fromUtc, toUtc, keywordId,
+                        cursorAt, cursorRowId, lim + 1, effectiveOffset)
                 .stream().map(OrderService::toSummary).toList();
+        boolean hasMore = fetched.size() > lim;
+        List<OrderSummary> items = hasMore ? new ArrayList<>(fetched.subList(0, lim)) : fetched;
         long total = orderMapper.countStaffOrders(st, fromUtc, toUtc, keywordId);
         res.put("items", items); res.put("totalCount", total); res.put("page", p); res.put("limit", lim);
-        res.put("nextCursor", cursorOf(items, p * lim, total));
+        res.put("nextCursor", cursorOf(items, hasMore));
         return res;
     }
 

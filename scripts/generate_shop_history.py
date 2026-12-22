@@ -97,10 +97,13 @@ def guard_target(args, cur):
     expected_uuid = args.expected_server_uuid or os.environ.get('EXPECTED_MYSQL_SERVER_UUID', '')
     if not expected_uuid:
         raise SystemExit("refused: set EXPECTED_MYSQL_SERVER_UUID or --expected-server-uuid to bind the target volume")
+    expected_db = getattr(args, 'database', 'daily_shop') or 'daily_shop'
+    if not expected_db.startswith('daily_shop') or not expected_db.replace('_', '').isalnum():
+        raise SystemExit(f"refused: invalid target database {expected_db!r}")
     cur.execute("SELECT @@server_uuid, DATABASE()")
     actual_uuid, dbname = cur.fetchone()
-    if actual_uuid != expected_uuid or dbname != 'daily_shop':
-        raise SystemExit(f"refused: target identity mismatch uuid={actual_uuid} db={dbname}")
+    if actual_uuid != expected_uuid or dbname != expected_db:
+        raise SystemExit(f"refused: target identity mismatch uuid={actual_uuid} db={dbname} expected_db={expected_db}")
     free_gb = shutil.disk_usage(ROOT).free / (1024 ** 3)
     if free_gb < 5:
         raise SystemExit(f"refused: disk free {free_gb:.2f}GB < 5GB")

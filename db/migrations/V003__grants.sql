@@ -1,25 +1,5 @@
--- =====================================================================
--- 初始化账号与授权（在主库首次启动时执行，随 binlog 复制到从库）
--- =====================================================================
-SET NAMES utf8mb4;
-
--- MySQL 8.4 对不存在的库执行 GRANT 会报 1049，先创建库（表结构由 V001 建立）
-CREATE DATABASE IF NOT EXISTS daily_shop
-  DEFAULT CHARACTER SET utf8mb4
-  DEFAULT COLLATE utf8mb4_0900_ai_ci;
-
-CREATE USER IF NOT EXISTS 'shop'@'%' IDENTIFIED BY 'CHANGE_ME_BEFORE_USE';
-CREATE USER IF NOT EXISTS 'repl'@'%' IDENTIFIED BY 'CHANGE_ME_BEFORE_USE';
-CREATE USER IF NOT EXISTS 'analytics_ro'@'%' IDENTIFIED BY 'CHANGE_ME_BEFORE_USE';
-
-GRANT ALL PRIVILEGES ON daily_shop.* TO 'shop'@'%';
-GRANT REPLICATION CLIENT ON *.* TO 'shop'@'%';
-
-GRANT REPLICATION SLAVE, REPLICATION CLIENT ON *.* TO 'repl'@'%';
-
--- 运营 AI 助手使用只读账号，仅可读取统计所需列
-GRANT SELECT (id, source, subject_key, item_key, category_key,
-              event_type, event_at, batch_id, event_key)
-  ON daily_shop.behavior_event TO 'analytics_ro'@'%';
-
-FLUSH PRIVILEGES;
+-- V003 数据库账号与授权（模板/说明，不再由 Compose 直接挂载执行）
+-- 首次初始化请使用 ops/mysql/init-grants.sh：从环境变量 DB_USER/DB_PASSWORD/
+-- ANALYTICS_DB_USER/ANALYTICS_DB_PASSWORD/REPL_PASSWORD 读取并创建账号与授权，
+-- 避免把实际口令写回源码或打包文件。
+-- 支持账号名/口令字符集：[A-Za-z0-9_@.,+=:-]。

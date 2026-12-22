@@ -1,0 +1,7 @@
+assistant_suggestions {"initial":{"tabs":["看商品","看排行","看高峰","看销售"],"questions":["抽纸被加入购物车多少次？","有多少人加购了抽纸？","抽纸被浏览了多少次？"]},"firstQ":"抽纸被加入购物车多少次？","shuffled":["抽纸被收藏了多少次？","那洗衣液呢？","抽纸被加入购物车多少次？"],"changed":true}
+assistant_first_answer {"answer":"2026-11-22 至 2026-12-21（北京时间），抽纸加购 1272 次。","follow":["占全店多少？","那洗衣液呢？"],"rowToggle":false,"rows":0}
+assistant_ratio_followup {"answer":"2026-11-22 至 2026-12-21（北京时间），抽纸占全店加购的 7.78%，全店共 16360 次，其中抽纸 1272 次。"}
+assistant_context_followups {"followTexts":["占全店多少？","那洗衣液呢？"],"laundry":"2026-11-22 至 2026-12-21（北京时间），洗衣液加购 1101 次。","followAfterLaundry":["和抽纸差多少？","看看加购前三名？"],"diff":"2026-11-22 至 2026-12-21（北京时间），抽纸比洗衣液多加购 171 次（1272 次对 1101 次）。"}
+staff_row_then_other_button {"before":{"pinned":"2000083","detail":"订单\n2000083\n待结算\n下单时间 2026/12/21 09:14:24 · 顾客 顾客一\n指甲剪\n不锈钢 便携 · 个\n¥14.90 × 1\n¥14.90\n毛巾\n70×34"},"after":{"pinned":"2000082","detail":"订单\n2000082\n待结算\n下单时间 2026/12/21 08:16:47 · 顾客 顾客二\n挂钩\n6只装 强力粘 · 板\n¥9.90 × 1\n¥9.90\n牙膏\n120g 清新薄荷 · 支\n¥19.90 × 1\n¥19.90\n应收金额\n¥29.80\n已扣减可售库存\n处理记录\n已提交订单 （顾客二）\n2026/12/21 08:16:47\n确认收款并交付","hasSettle":true},"consistent":"changed","ok":true}
+staff_draft_keyword_next_page {"request":{"url":"http://127.0.0.1:55543/staff/orders?keyword=2000078","rowsText":"2000078 12月21日 03:00 顾客二 ¥29.90 已完成 查看订单","total":"共 1 笔订单","visibleRows":1,"hasEmpty":false},"url":"http://127.0.0.1:55543/staff/orders?keyword=2000078","rows":["2000078 12月21日 03:00 顾客二 ¥29.90 已完成 查看订单"],"hasEmpty":false,"noCursor":true}
+page_errors []

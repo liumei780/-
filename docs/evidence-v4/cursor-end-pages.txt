@@ -1,0 +1,3 @@
+case=all status= limit=83 total=1084 last_page_index=13 last_rows=5 expected_last=5 last_nextCursor=None prev_cursor_ok=True cursor_rows=5 cursor_nextCursor=None ids_match=True
+case=all status= limit=97 total=1084 last_page_index=11 last_rows=17 expected_last=17 last_nextCursor=None prev_cursor_ok=True cursor_rows=17 cursor_nextCursor=None ids_match=True
+case=cancelled status=CANCELLED limit=20 total=120 last_page_index=5 last_rows=20 expected_last=20 last_nextCursor=None prev_cursor_ok=True cursor_rows=20 cursor_nextCursor=None ids_match=True

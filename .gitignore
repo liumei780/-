@@ -62,3 +62,15 @@ tools/patch_*.py
 
 *.docx
 ~$*
+
+!.env.v3.example
+
+# 第五轮交付：临时/备份/哈希与临时 nginx 配置不入库
+daily-shop-source.zip.sha256
+tools/v5-nginx-temp.conf
+tools/v4_race_check.cjs
+docs/evidence-v3/pitr-ok/
+docs/evidence-v3/pitr-replay/
+docs/evidence-v3/pitr-fail/
+docs/evidence-v3/pitr-path-failure.log
+docs/evidence-v3/pitr-path-failure-v4.log

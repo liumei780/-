@@ -1,0 +1,18 @@
+--- legacy field patch clone verification ---
+--- dry ---
+{"mode": "dry-run", "database": "daily_shop_legacyfix_lab1", "legacyOrderId": 24, "rows": [{"legacyId": 42, "targetId": 1586032, "reasonBefore": "0", "reasonExpected": "订单扣减", "opKeyBefore": "订单扣减", "opKeyExpected": "DEDUCT:24:1", "changed": true}, {"legacyId": 43, "targetId": 1586033, "reasonBefore": "6", "reasonExpected": "没有了啊", "opKeyBefore": "没有了啊", "opKeyExpected": "RESTOCK:restock-1797679493405-2294e2161104d8", "changed": true}], "rolledBack": true, "changedRows": 2}
+--- apply ---
+{"mode": "apply", "database": "daily_shop_legacyfix_lab1", "legacyOrderId": 24, "rows": [{"legacyId": 42, "targetId": 1586032, "reasonBefore": "0", "reasonExpected": "订单扣减", "opKeyBefore": "订单扣减", "opKeyExpected": "DEDUCT:24:1", "changed": true}, {"legacyId": 43, "targetId": 1586033, "reasonBefore": "6", "reasonExpected": "没有了啊", "opKeyBefore": "没有了啊", "opKeyExpected": "RESTOCK:restock-1797679493405-2294e2161104d8", "changed": true}], "rolledBack": false, "changedRows": 2}
+--- rerun ---
+{"mode": "apply", "database": "daily_shop_legacyfix_lab1", "legacyOrderId": 24, "rows": [{"legacyId": 42, "targetId": 1586032, "reasonBefore": "订单扣减", "reasonExpected": "订单扣减", "opKeyBefore": "DEDUCT:24:1", "opKeyExpected": "DEDUCT:24:1", "changed": false}, {"legacyId": 43, "targetId": 1586033, "reasonBefore": "没有了啊", "reasonExpected": "没有了啊", "opKeyBefore": "RESTOCK:restock-1797679493405-2294e2161104d8", "opKeyExpected": "RESTOCK:restock-1797679493405-2294e2161104d8", "changed": false}], "rolledBack": false, "changedRows": 0}
++---------+------------+----------+----------+--------------+-------+---------------+--------+----------------------------------------------+-------------------------+
+| id      | product_id | order_id | actor_id | kind         | delta | balance_after | reason | op_key                                       | created_at              |
++---------+------------+----------+----------+--------------+-------+---------------+--------+----------------------------------------------+-------------------------+
+| 1586032 |          1 |       24 |        1 | ORDER_DEDUCT |    -1 |           199 | ????   | DEDUCT:24:1                                  | 2026-12-19 11:23:46.915 |
+| 1586033 |          1 |     NULL |        3 | RESTOCK      |     6 |           205 | ????   | RESTOCK:restock-1797679493405-2294e2161104d8 | 2026-12-19 11:24:53.431 |
++---------+------------+----------+----------+--------------+-------+---------------+--------+----------------------------------------------+-------------------------+
++----+-----------+------------+------------+----------------+
+| id | status    | settled_at | settled_by | settled_amount |
++----+-----------+------------+------------+----------------+
+| 24 | COMPLETED | NULL       |       NULL |           NULL |
++----+-----------+------------+------------+----------------+

@@ -16,12 +16,4 @@ CREATE TABLE IF NOT EXISTS legacy_id_map (
   KEY idx_legacy_order (order_id)
 ) ENGINE=InnoDB COMMENT='旧业务迁入映射（保留原单与缺失收款事实）';
 
-GRANT SELECT (id, status, total_amount, settled_at, settled_by, settled_amount, created_at)
-  ON daily_shop.shop_order TO 'analytics_ro'@'%';
-GRANT SELECT (order_id, product_id, unit_price, qty)
-  ON daily_shop.order_item TO 'analytics_ro'@'%';
-FLUSH PRIVILEGES;
-GRANT SELECT (id, category_id, name, spec, unit, image_path, price, active)
-  ON daily_shop.product TO 'analytics_ro'@'%';
-GRANT SELECT (id, name) ON daily_shop.category TO 'analytics_ro'@'%';
-FLUSH PRIVILEGES;
+-- 授权已统一由 ops/mysql/init-grants.sh（initdb V999__grants.sh）按环境变量创建并授权。

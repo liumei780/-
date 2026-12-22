@@ -29,12 +29,12 @@ import java.util.Map;
 public class AssistantModelClient {
     private static final Logger log = LoggerFactory.getLogger(AssistantModelClient.class);
     private static final String SYSTEM_PROMPT = """
-            你是日用百货店「日常优选」的运营数据助手。你只能通过提供的三个只读工具查询
-            behavior_event 表，不得编造数字，不得生成或执行任意 SQL。所有日期按北京时间
-            （UTC+8）解释，工具参数 from/to 使用带偏移量的 ISO 8601，左闭右开。
-            历史来源 TIANCHI 的数据窗口是北京时间 2017-11-25 至 2017-12-03；LIVE 是本站实时事件。
-            用户问题若缺少统计时间或口径，先追问，不要猜测。
-            工具返回 rows 后，必须基于 rows 中的真实数字用中文简洁回答，并说明统计口径。
+            你是日用百货店「日常优选」的运营数据助手。只能查询本店 LIVE 数据，只能通过六个只读工具
+            （countByType/trendByDay/topCategories/topProducts/completedSales/purchasePeaks），
+            不得编造数字，不得生成或执行 SQL。日期按北京时间（UTC+8）解释，from/to 为带偏移量的 ISO 8601 左闭右开。
+            用户消息会附带页面结构化筛选（日期范围、行为、商品编号、分类、用户、小时）和商品目录；
+            显式提问优先，未提及的日期/筛选可继承页面上下文；明确未知商品必须提示未找到，不得用页面商品或全店替代。
+            工具返回 rows 后只基于真实数字用中文回答，并说明实际时间范围、筛选、口径；无数据时如实说明无记录，不得虚报高峰。
             """;
 
     private final ObjectMapper objectMapper;
@@ -70,9 +70,15 @@ public class AssistantModelClient {
     }
 
     public ModelReply converse(String question, String source) {
+        return converse(question, source, Map.of());
+    }
+
+    public ModelReply converse(String question, String source, Map<String, Object> context) {
         Instant deadline = Instant.now().plusSeconds(timeoutSeconds);
         List<ObjectNode> messages = new ArrayList<>();
-        messages.add(message("system", SYSTEM_PROMPT + "\n默认 source=" + (source == null ? "TIANCHI" : source)));
+        String ctxJson = "{}";
+        try { ctxJson = objectMapper.writeValueAsString(context == null ? Map.of() : context); } catch (Exception ignored) {}
+        messages.add(message("system", SYSTEM_PROMPT + "\n只允许 source=LIVE；页面上下文与商品目录：" + ctxJson));
         messages.add(message("user", question));
 
         String lastTool = null;
@@ -101,6 +107,15 @@ public class AssistantModelClient {
                             "BAD_TOOL_ARGUMENTS");
                 }
                 try {
+                    args.put("source", "LIVE");
+                    if (context != null) {
+                        if (!args.containsKey("from") && context.get("from") != null) args.put("from", context.get("from"));
+                        if (!args.containsKey("to") && context.get("to") != null) args.put("to", context.get("to"));
+                        if (!args.containsKey("type") && context.get("eventType") != null) args.put("type", context.get("eventType"));
+                        if (!args.containsKey("categoryKey") && context.get("categoryKey") != null) args.put("categoryKey", context.get("categoryKey"));
+                        if (!args.containsKey("subjectKey") && context.get("subjectKey") != null) args.put("subjectKey", context.get("subjectKey"));
+                        if (!args.containsKey("hour") && context.get("hour") != null) args.put("hour", context.get("hour"));
+                    }
                     lastExecution = toolService.execute(toolName, args);
                     lastTool = toolName;
                 } catch (ApiException e) {
@@ -151,8 +166,10 @@ public class AssistantModelClient {
             HttpResponse<String> response = httpClient.send(builder.build(),
                     HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() / 100 != 2) {
+                String bodySnippet = response.body() == null ? "" : response.body().replaceAll("\s+", " ");
+                if (bodySnippet.length() > 300) bodySnippet = bodySnippet.substring(0, 300);
                 throw new ModelException("MODEL_HTTP_" + response.statusCode(),
-                        "模型服务返回 HTTP " + response.statusCode());
+                        "模型服务返回 HTTP " + response.statusCode() + (bodySnippet.isBlank() ? "" : "：" + bodySnippet));
             }
             return objectMapper.readTree(response.body());
         } catch (ModelException e) {
@@ -206,23 +223,26 @@ public class AssistantModelClient {
 
     private ArrayNode toolDefinitions() {
         ArrayNode tools = objectMapper.createArrayNode();
-        tools.add(tool("countByType", "按行为类型统计次数；指定类型无结果时返回 0。",
-                schema(requiredSourceTime(), property("type", "行为类型",
-                        "pv", "fav", "cart", "buy"))));
-        tools.add(tool("trendByDay", "按北京时间自然日分组统计，补齐零值。",
-                schema(requiredSourceTime(), property("type", "行为类型",
-                        "pv", "fav", "cart", "buy"))));
-        ObjectNode topSchema = schema(requiredSourceTime(),
-                property("type", "行为类型", "pv", "fav", "cart", "buy"));
-        ObjectNode topK = objectMapper.createObjectNode();
-        topK.put("type", "integer");
-        topK.put("minimum", 1);
-        topK.put("maximum", 20);
-        topK.put("description", "返回前 N 个类目");
-        ((ObjectNode) topSchema.get("properties")).set("topK", topK);
-        tools.add(tool("topCategories", "按次数降序、类目标识升序返回热门类目。", topSchema));
+        tools.add(tool("countByType", "按本店行为类型统计次数；支持 type/itemKey/categoryKey/subjectKey/hour 过滤。",
+                schema(property("type", "行为类型", "pv", "fav", "cart", "buy"),
+                        strProp("itemKey", "商品编号"), strProp("categoryKey", "分类编号"), strProp("subjectKey", "用户编号"), intProp("hour", 0, 23))));
+        tools.add(tool("trendByDay", "按北京时间自然日统计并补零；支持行为/商品/分类/用户/小时过滤。",
+                schema(property("type", "行为类型", "pv", "fav", "cart", "buy"),
+                        strProp("itemKey", "商品编号"), strProp("categoryKey", "分类编号"), strProp("subjectKey", "用户编号"), intProp("hour", 0, 23))));
+        tools.add(tool("topCategories", "按次数降序返回热门类目；支持行为/商品/分类/用户/小时过滤与 topK。",
+                schema(property("type", "行为类型", "pv", "fav", "cart", "buy"), intProp("topK", 1, 20))));
+        tools.add(tool("topProducts", "按热门商品行为次数排行；购买类型表示下单商品行事件，并非实售件数。",
+                schema(property("type", "行为类型", "pv", "fav", "cart", "buy"), intProp("topK", 1, 20))));
+        tools.add(tool("completedSales", "按完成收款订单行统计实售件数/行数/金额，并单列下单购买行为条数；支持商品、分类、小时、topK/ranking 排行。",
+                schema(strProp("itemKey", "商品编号"), strProp("categoryKey", "分类编号"), intProp("hour", 0, 23), intProp("topK", 1, 20), boolProp("ranking", "是否按商品排行"))));
+        tools.add(tool("purchasePeaks", "按北京时间 24 小时桶统计行为高峰并补零；支持行为/商品/分类/用户/小时过滤。",
+                schema(property("type", "行为类型", "pv", "fav", "cart", "buy"), strProp("itemKey", "商品编号"), strProp("categoryKey", "分类编号"), strProp("subjectKey", "用户编号"), intProp("hour", 0, 23))));
         return tools;
     }
+
+    private ObjectNode strProp(String name, String desc) { ObjectNode n=objectMapper.createObjectNode(); n.put("type","string"); n.put("description",desc); ObjectNode w=objectMapper.createObjectNode(); w.set(name,n); return w; }
+    private ObjectNode intProp(String name, int min, int max) { ObjectNode n=objectMapper.createObjectNode(); n.put("type","integer"); n.put("minimum",min); n.put("maximum",max); ObjectNode w=objectMapper.createObjectNode(); w.set(name,n); return w; }
+    private ObjectNode boolProp(String name, String desc) { ObjectNode n=objectMapper.createObjectNode(); n.put("type","boolean"); n.put("description",desc); ObjectNode w=objectMapper.createObjectNode(); w.set(name,n); return w; }
 
     private ObjectNode tool(String name, String description, ObjectNode parameters) {
         ObjectNode tool = objectMapper.createObjectNode();
@@ -238,7 +258,7 @@ public class AssistantModelClient {
         ObjectNode schema = objectMapper.createObjectNode();
         schema.put("type", "object");
         ObjectNode properties = schema.putObject("properties");
-        properties.set("source", enumProperty("来源", "TIANCHI", "LIVE"));
+        properties.set("source", enumProperty("来源", "LIVE"));
         ObjectNode from = objectMapper.createObjectNode();
         from.put("type", "string");
         from.put("description", "左闭起点，ISO 8601 带偏移量（建议 UTC），北京时间日期需换算");

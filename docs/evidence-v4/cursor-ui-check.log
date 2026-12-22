@@ -1,0 +1,4 @@
+selected_before_page {"detail":"订单\n1001084\n待结算\n下单时间 2026/12/21 10:12:00 · 顾客 顾客二\n海绵擦\n5片装 双面 "}
+next_page_cursor_ui {"request":"/api/v1/staff/orders?page=0&limit=20&cursor=2026-12-20T12:15:00.000Z%7C1001065","url":"http://127.0.0.1:55523/staff/orders?page=2&cursor=2026-12-20T12:15:00.000Z|1001065","usedCursor":true,"selectionCleared":true,"page":"2"}
+arbitrary_page_jump {"url":"http://127.0.0.1:55523/staff/orders?page=3&cursor=2026-12-19T01:30:00.000Z|1001045","cursorInUrl":true}
+status_filter_clears_cursor {"url":"http://127.0.0.1:55523/staff/orders?status=PENDING","cursorInUrl":false}
